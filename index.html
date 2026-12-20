@@ -1136,6 +1136,117 @@ button.yb:hover,.col-card:hover,.ev:hover,.chat-row:hover,.acct:hover{box-shadow
 .foot-cols button:hover{color:var(--ink);text-decoration:underline}
 .foot-legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:16px}
 </style>
+<style>
+/* ===== v11: one layout system, 3D, transitions ===== */
+:root{--sec-gap:56px;--stack:18px;--gap:16px;--night:#0c0c0e}
+@media(max-width:719px){:root{--sec-gap:44px}}
+
+/* one link style: accent text; "See all" gets a chevron */
+.link{min-height:32px;gap:4px;color:var(--link);font-size:.9375rem;font-weight:500;text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.link.more::after{content:"";width:.42em;height:.42em;margin-left:2px;border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(45deg)}
+
+/* one section header, one rhythm */
+.block{margin-top:var(--sec-gap)}
+.wrap>.block:first-child{margin-top:32px}
+.sec-row{align-items:center;min-height:32px}
+.block .sec-row h2{font-size:1.5rem}
+.sec-sub{margin-top:4px;font-size:.9375rem}
+.col-rail,.rail,.evs,.opps-home,.block .list{margin-top:var(--stack)}
+.rail-wrap+.fine{margin-top:10px}
+.card{margin-bottom:var(--gap);padding:20px}
+.evs,.opps,.opps-home,.qlist,.req-list,.chat-list{gap:var(--gap)}
+
+/* rows of cards fill the width on desktop */
+@media(min-width:960px){
+.rail{gap:var(--gap)}
+.rail .yb{width:calc((100% - 3 * var(--gap)) / 4)}
+.col-rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--gap)}
+.col-card{width:auto}}
+
+/* cards: same padding, footers line up */
+.yb,.ev,.opp,.col-card{padding:18px}
+.yb{min-height:212px}
+.opp{display:flex;flex-direction:column;gap:6px}
+.opp .ometa{margin-bottom:10px}
+.opp .ofoot{margin-top:auto}
+.ev>span:last-child{display:flex;flex-direction:column;align-self:stretch}
+.ev .ev-sp{margin-top:auto;padding-top:10px}
+
+/* lists of people sit in one grouped card */
+.block .list,.similar .list,.dlg .list{padding:2px 20px;border-radius:var(--r-m);background:var(--card)}
+.block .list .row,.similar .list .row,.dlg .list .row{border-bottom-color:var(--hair)}
+.block .list .row:last-child,.similar .list .row:last-child,.dlg .list .row:last-child{border-bottom:0}
+@media(min-width:960px){.block .list .row:nth-last-child(2):nth-child(odd),.similar .list .row:nth-last-child(2):nth-child(odd){border-bottom:0}}
+
+/* profile: glass bar, sections as cards */
+.pbar{background:color-mix(in srgb,var(--canvas) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.p-main section{margin-bottom:var(--gap);padding:20px;border-radius:var(--r-m);background:var(--card)}
+.p-main .note{padding:0;border-radius:0;background:none}
+.p-main h2,.similar h2,.ask-card h2{font-size:1.1875rem}
+.p-main .path li:last-child{padding-bottom:0}
+.similar{margin-top:var(--sec-gap)}
+.similar h2{margin-bottom:var(--stack)}
+
+/* You: interests and colleges look the same */
+#me-chips .tag,#me-cols .chip{min-height:36px;padding:0 14px;border-radius:980px;background:var(--fill);box-shadow:none;color:var(--ink);font-size:.9375rem;font-weight:500}
+
+/* nav: a pill that slides between tabs */
+.tnav button{z-index:1}
+.tnav button[aria-current=page]{background:none}
+.tind{display:block;position:absolute;left:0;top:50%;width:var(--w,0);height:34px;margin-top:-17px;border-radius:980px;background:var(--fill);transform:translateX(var(--x,0));transition:transform .55s var(--ease),width .55s var(--ease);pointer-events:none}
+.tabs .pill{display:block;transition:transform .55s var(--ease)}
+.tabs .pill::before{background:var(--accent-wash)}
+
+/* 3D: hero phones */
+.trio.d3{position:relative;perspective:1500px;perspective-origin:50% 15%}
+.trio.d3::before{content:"";position:absolute;left:50%;top:18%;z-index:-1;width:min(980px,96%);height:80%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgb(244 123 32/.26),rgb(244 123 32/0));filter:blur(24px);pointer-events:none}
+.trio.d3 .phone{position:relative;transform-origin:50% 55%;transform:translateZ(calc((1 - var(--p,0)) * var(--z,0px))) rotateX(calc((1 - var(--p,0)) * 18deg - var(--my,0) * 3deg)) rotateY(calc((1 - var(--p,0)) * var(--ry,0deg) + var(--mx,0) * 7deg));transition:transform .7s var(--ease);animation:phoneIn 1.2s var(--ease) both}
+.trio.d3 .phone.main{--z:30px;animation-delay:.12s}
+.trio.d3 .phone.pl{--ry:32deg;--z:-70px;animation-delay:.28s}
+.trio.d3 .phone.pr{--ry:-32deg;--z:-70px;animation-delay:.36s}
+.trio.d3 .phone::after{content:"";position:absolute;inset:0;border-radius:46px;background:linear-gradient(115deg,rgb(255 255 255/.2),rgb(255 255 255/0) 38%);background-size:220% 100%;background-position:calc(40% + var(--mx,0) * 30%) 0;pointer-events:none}
+@keyframes phoneIn{from{translate:0 160px;opacity:0}}
+
+/* 3D: Tiger network */
+.net-card{position:relative;overflow:hidden;background:radial-gradient(120% 80% at 75% 0%,#2b1706 0%,var(--night) 58%) var(--night);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgb(255 255 255/.08)}
+.hero-map.net-card{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:10px;padding:22px 22px 18px}
+.net-card h2{color:#f5f5f7}
+.net-card .hm-stats b{color:#f5f5f7}
+.net-card .hm-stats span{color:#a1a1a6}
+.net-stage{position:relative;aspect-ratio:1/.74;margin:0 -10px;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.net-stage.dragging{cursor:grabbing}
+.net-stage.hot{cursor:pointer}
+.net-cv{position:absolute;inset:0;display:block;width:100%;height:100%}
+.net-tip{position:absolute;left:0;top:0;z-index:2;padding:8px 12px;border-radius:12px;background:rgb(255 255 255/.95);color:#1d1d1f;font-size:.8125rem;line-height:1.35;white-space:nowrap;box-shadow:0 10px 30px rgb(0 0 0/.4);pointer-events:none}
+.net-tip b{display:block;font-weight:600}
+.net-tip span{color:#6e6e73}
+.net-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;color:#c7c7cc;font-size:.8125rem}
+.net-legend li{display:inline-flex;align-items:center;gap:7px}
+.net-legend i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.net-hint{color:#86868b;font-size:.8125rem}
+@media(min-width:1040px){.home-head-in{align-items:start}.home-head .hb-copy{padding-top:12px}}
+.col-inv{color:var(--link);font-weight:500;text-decoration:none}
+@media(min-width:720px){.pbar{padding-left:max(10px,calc((100% - 1120px) / 2 + 16px))}}
+.st.st-replied,.st.st-booked{background:var(--accent-wash);color:var(--accent-ink)}
+.steps li.done::before{background:var(--accent)}
+.net-sec{background:var(--night);color:#f5f5f7;overflow:hidden}
+.net-sec .sec-h{color:#f5f5f7}
+.net-sec .lsub{color:#a1a1a6}
+.net-grid{display:grid;gap:32px;align-items:center}
+@media(min-width:980px){.net-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px}}
+.net-sec .hm-stats{gap:10px 40px;margin-top:36px}
+.net-sec .hm-stats b{color:#f5f5f7;font-size:2.75rem}
+.net-sec .hm-stats span{color:#a1a1a6}
+.net-sec .net-legend{margin-top:28px}
+@media(max-width:600px){.net-sec .hm-stats{gap:8px 22px}.net-sec .hm-stats b{font-size:2.125rem}}
+.net-sec .net-stage{aspect-ratio:1/.92;background:radial-gradient(closest-side,rgb(244 123 32/.14),rgb(244 123 32/0) 72%)}
+
+/* 3D: cards tilt toward the pointer */
+@media(hover:hover) and (pointer:fine){
+.yb,.col-card,.hl,.lstep,.ev{transition:transform .6s var(--ease),box-shadow .4s var(--ease),opacity .8s var(--ease)}
+.tilting{position:relative;z-index:1;box-shadow:0 28px 50px -30px rgb(0 0 0/.4),0 0 0 1px var(--hair)!important;transition:transform .12s linear,box-shadow .4s var(--ease),opacity .8s var(--ease)!important}}
+</style>
 </head>
 <body>
 
@@ -1197,6 +1308,18 @@ button.yb:hover,.col-card:hover,.ev:hover,.chat-row:hover,.acct:hover{box-shadow
           <p class="bbl mine">That would help a lot, thank you!</p>
         </div>
       </div></div>
+    </div>
+  </section>
+
+  <section class="sec net-sec" id="lp-net" aria-labelledby="net-h">
+    <div class="sec-in net-grid">
+      <div class="net-copy rv">
+        <h2 class="sec-h" id="net-h">Every Tiger, one network.</h2>
+        <p class="lsub">Each dot is an alum, grouped by where they went after North. Drag to spin it, and point at a dot to see who it is.</p>
+        <div class="hm-stats rv" id="nums"><p><b id="n-alum" data-count="0">0</b><span>alumni</span></p><p><b id="n-cols" data-count="0">0</b><span>colleges and programs</span></p><p><b id="n-fields" data-count="0">0</b><span>career fields</span></p></div>
+        <ul class="net-legend" data-legend aria-label="Colors"></ul>
+      </div>
+      <div class="net-stage rv"><canvas class="net-cv" aria-hidden="true"></canvas><span class="net-tip" hidden></span></div>
     </div>
   </section>
 
@@ -1441,12 +1564,14 @@ button.yb:hover,.col-card:hover,.ev:hover,.chat-row:hover,.acct:hover{box-shadow
           <div class="hscroll" id="topics" style="margin-top:12px"></div>
         </section>
           </div>
-        <section class="hero-map" aria-labelledby="hm-h">
+        <section class="hero-map net-card" aria-labelledby="hm-h">
           <div>
             <h2 id="hm-h">Where Tigers went next</h2>
             <div class="hm-stats"><p><b id="hm-n1" data-count="0">0</b><span>alumni</span></p><p><b id="hm-n2" data-count="0">0</b><span>colleges and programs</span></p><p><b id="hm-n3" data-count="0">0</b><span>career fields</span></p></div>
           </div>
-          <div class="hm-art" aria-hidden="true"><svg id="hm-svg" viewBox="0 0 400 220"></svg><div id="hm-chips"></div></div>
+          <div class="net-stage" id="hm-net"><canvas class="net-cv" aria-hidden="true"></canvas><span class="net-tip" hidden></span></div>
+          <ul class="net-legend" data-legend aria-label="Colors"></ul>
+          <p class="net-hint">Drag to spin. Tap a dot to open that profile.</p>
         </section>
         </div>
       </div>
@@ -2040,7 +2165,6 @@ const CHAT_REPLIES = [
   a => `Honestly, I worried about the same thing at North. Want me to send you what I wish I'd known about ${lcTopic(a.ask[0] || 'college')}?`,
   a => "Happy to keep chatting here. If it's easier, we can also do a quick 15-minute call."
 ];
-const DEST = [['Boston College', 104, 52, 'M36,192 C36,130 60,70 104,52'], ['Berklee', 232, 32, 'M36,192 C86,112 150,46 232,32'], ['MIT', 300, 50, 'M36,192 C120,150 210,60 300,50'], ['Georgia Tech', 340, 104, 'M36,192 C150,186 270,140 340,104'], ['Army ROTC', 214, 124, 'M36,192 C100,176 160,132 214,124'], ['Apprenticeship', 318, 174, 'M36,192 C140,214 250,204 318,174']];
 const TICKER = ['Boston College', 'MIT', 'Berklee', 'Georgia Tech', 'Union apprenticeship', 'Howard University', 'Army ROTC', 'Tufts', 'Bunker Hill Community College', 'Wellesley', 'University of Michigan', 'Northeastern', 'Emerson', 'Babson', 'NYU', 'Bowdoin', 'UMass Amherst', 'Public radio', 'A battery startup', 'Medical school'];
 const MARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19.5 19 12 15 4.5 19Z"/></svg>';
 
@@ -2213,6 +2337,7 @@ function renderHome() {
   $('#hm-n2').dataset.count = new Set(all().map(a => (a.path[1] || [])[1]).filter(Boolean)).size;
   $('#hm-n3').dataset.count = new Set(all().map(a => a.field)).size;
   countUp($('.hero-map'));
+  NET.home?.setData(all());
   renderEvents();
   renderMyColleges();
   renderOppsHome();
@@ -2888,15 +3013,24 @@ function swapTab(from, to, inst) {
   b.getAnimations().forEach(x => x.cancel());
   b.classList.remove('under');
   b.classList.add('on');
-  if (!a) return;
+  if (to === 'home') NET.home?.replay();
+  if (!a) { if (!inst) stagger(b, 0); return; }
   a.getAnimations().forEach(x => x.cancel());
   a.classList.remove('under');
   if (inst) { a.classList.remove('on'); return; }
   const d = TABS.indexOf(to) > TABS.indexOf(from) ? 1 : -1;
   b.style.zIndex = 2; a.style.zIndex = 1;
-  b.animate([{opacity: 0, transform: `translateX(${d * 36}px)`}, {opacity: 1, transform: 'none'}], {duration: 380, easing: EASE});
-  const an = a.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateX(${-d * 36}px)`}], {duration: 240, easing: EXIT, fill: 'forwards'});
+  b.animate([{opacity: 0, transform: `translateX(${d * 72}px) scale(.985)`}, {opacity: 1, transform: 'none'}], {duration: 560, easing: EASE_OUT});
+  const an = a.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateX(${-d * 56}px) scale(.97)`}], {duration: 280, easing: EXIT, fill: 'forwards'});
   an.onfinish = () => { if (tok === tabTok) { a.classList.remove('on'); a.style.zIndex = ''; b.style.zIndex = ''; } an.cancel(); };
+  stagger(b, d);
+}
+/* each section of the new tab rises in, one after another */
+const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
+function stagger(v, d) {
+  if (calm() || document.documentElement.classList.contains('noanim')) return;
+  const items = [...$$('.home-head-in > *', v), ...$$(':scope > .wrap > *', v)].filter(el => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; }).slice(0, 9);
+  items.forEach((el, i) => el.animate([{opacity: 0, transform: `translate(${d * 28}px, 18px)`}, {opacity: 1, transform: 'none'}], {duration: 620, delay: 60 + i * 55, easing: EASE_OUT, fill: 'backwards'}));
 }
 
 function dealIn() {
@@ -3207,10 +3341,6 @@ function buildV3() {
   h.innerHTML = h.textContent.trim().split(/\s+/).map((w, i) => `<span class="wd" style="--d:${i * 70}ms"><span>${esc(w)}</span></span>`).join(' ');
   const items = TICKER.map(n => `<span>${MARK_SVG}${esc(n)}</span>`).join('');
   const tk = $('#tk'); if (tk) tk.innerHTML = items + items;
-  $('#hm-svg').innerHTML = DEST.map(d => `<path class="hm-base" d="${d[3]}"/><path class="hm-flow" d="${d[3]}"/>`).join('') +
-    DEST.map(([, x, y, d], i) => { const dur = (2.6 + i * .3).toFixed(1) + 's', beg = (i * .45).toFixed(2) + 's'; return `<circle class="hm-dot" r="3.5" opacity="0"><animateMotion dur="${dur}" begin="${beg}" repeatCount="indefinite" path="${d}"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.85;1" dur="${dur}" begin="${beg}" repeatCount="indefinite"/></circle><circle class="hm-ring" cx="${x}" cy="${y}" r="5" style="animation-delay:${(i * .4).toFixed(1)}s"/><circle class="hm-end" cx="${x}" cy="${y}" r="4.5"/>`; }).join('') +
-    '<circle class="hm-ring" cx="36" cy="192" r="8"/><circle class="hm-end" cx="36" cy="192" r="7"/>';
-  $('#hm-chips').innerHTML = DEST.map(([n, x, y], i) => `<span class="hm-chip" style="left:${(x / 4).toFixed(2)}%;top:${(y / 2.2).toFixed(2)}%;--i:${i}">${esc(n)}</span>`).join('') + '<span class="hm-origin" style="left:9%;top:87.27%">Newton North</span>';
   svgMotion();
 }
 function buildV4() {
@@ -3614,11 +3744,220 @@ function bind() {
 
   addEventListener('claude:export', e => e.detail?.setRows?.('#results', all().map(a => ({Name: a.first + ' ' + a.last, Class: String(a.cls), 'Doing now': a.now, Details: a.sub, Field: FIELD[a.field]?.label || '', 'Sports and clubs': a.clubs.join(', '), 'Ask about': a.ask.join('; '), 'Open to': a.open.map(o => OPEN[o].label).join(', ')}))));
 }
+/* ---------- v11: 3D Tiger network ---------- */
+const NET_CATS = [['college', 'Four-year college', '#f47b20'], ['cc', 'Community college', '#ffc48f'], ['service', 'Military and ROTC', '#8fd6a8'], ['trade', 'Trades', '#7fb2ff'], ['work', 'Working', '#f5f5f7'], ['gap', 'Gap year', '#d9a3ff']];
+const netCat = a => { const t = ((a.now || '') + ' ' + (a.sub || '')).toLowerCase(); return /community college/.test(t) ? 'cc' : a.status === 'service' || /rotc/.test(t) ? 'service' : a.status === 'college' ? 'college' : a.status === 'trade' ? 'trade' : a.status === 'gap' ? 'gap' : 'work'; };
+const NET = {};
+function makeNet(stage, o = {}) {
+  const cv = $('canvas', stage), tip = $('.net-tip', stage), ctx = cv.getContext('2d');
+  const V = (x, y, z) => ({x, y, z});
+  const norm = v => { const l = Math.hypot(v.x, v.y, v.z) || 1; return V(v.x / l, v.y / l, v.z / l); };
+  const cross = (a, b) => V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  const fib = (i, n) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), t = i * 2.399963; return V(Math.cos(t) * r, y, Math.sin(t) * r); };
+  const shell = Array.from({length: 380}, (_, i) => fib(i, 380));
+  const rings = [{tilt: 1.15, spin: .35, r: 1.4, sp: .00035}, {tilt: -.7, spin: 1.9, r: 1.28, sp: -.00048}];
+  let nodes = [], links = [], proj = [], W = 0, H = 0, dpr = 1, rotY = .7, rotX = -.3, vel = 0, drag = null, hover = -1, t0 = 0, last = 0, dirty = true, raf = 0, idle = 0;
+  function setData(list) {
+    const groups = {};
+    list.forEach(a => (groups[netCat(a)] ||= []).push(a));
+    const cats = NET_CATS.filter(c => groups[c[0]]);
+    nodes = [];
+    cats.forEach((c, ci) => {
+      const dir = fib(ci, cats.length), g = groups[c[0]], up = Math.abs(dir.y) < .9 ? V(0, 1, 0) : V(1, 0, 0);
+      const u = norm(cross(dir, up)), w = cross(dir, u), spread = Math.min(1.05, .35 + g.length * .06);
+      g.forEach((a, k) => {
+        const th = spread * Math.sqrt((k + .5) / g.length), ph = k * 2.399963 + ci, ct = Math.cos(th), st = Math.sin(th);
+        const p = norm(V(dir.x * ct + (u.x * Math.cos(ph) + w.x * Math.sin(ph)) * st, dir.y * ct + (u.y * Math.cos(ph) + w.y * Math.sin(ph)) * st, dir.z * ct + (u.z * Math.cos(ph) + w.z * Math.sin(ph)) * st));
+        const r = .9 + ((+a.cls || 2020) * 37 % 13) / 100;
+        nodes.push({a, c: c[2], p: V(p.x * r, p.y * r, p.z * r)});
+      });
+    });
+    links = [];
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) if (nodes[i].a.clubs.some(x => nodes[j].a.clubs.includes(x))) links.push([i, j]);
+    if (o.legend) o.legend.innerHTML = cats.map(c => `<li><i style="--c:${c[2]}"></i>${esc(c[1])}</li>`).join('');
+    hover = -1; tip.hidden = true; dirty = true;
+  }
+  function size() {
+    W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); dirty = true;
+  }
+  const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a.toFixed(3)})`;
+  function draw(now) {
+    if (!W || !H) return;
+    const k = calm() || !t0 ? 1 : Math.min(1, (now - t0) / 1500), e = 1 - Math.pow(1 - k, 3);
+    const cx = W / 2, cy = H / 2, D = 3.6, f = Math.min(W, H) * .5 * .95 * D / 1.45;
+    const sy = Math.sin(rotY), cyy = Math.cos(rotY), sx = Math.sin(rotX), cxx = Math.cos(rotX);
+    const P = (x, y, z) => { const x1 = x * cyy + z * sy, z1 = -x * sy + z * cyy, y2 = y * cxx - z1 * sx, z2 = y * sx + z1 * cxx, s = f / (D - z2); return {x: cx + x1 * s, y: cy - y2 * s, z: z2, s: s * D / f}; };
+    const dep = z => Math.max(0, Math.min(1, (z + 1.3) / 2.6));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // dotted shell
+    for (const p of shell) {
+      const q = P(p.x * 1.12, p.y * 1.12, p.z * 1.12), d = dep(q.z);
+      ctx.fillStyle = `rgba(255,255,255,${((.04 + .2 * d * d) * e).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(q.x, q.y, .7 + .8 * d, 0, 6.283); ctx.fill();
+    }
+    // orbit rings with a satellite each
+    rings.forEach((g, gi) => {
+      const pt = t => { const x = g.r * Math.cos(t), yy = g.r * Math.sin(t) * Math.sin(g.tilt), z = g.r * Math.sin(t) * Math.cos(g.tilt); return P(x * Math.cos(g.spin) + z * Math.sin(g.spin), yy, -x * Math.sin(g.spin) + z * Math.cos(g.spin)); };
+      for (let i = 0; i < 96; i++) { const q = pt(i / 96 * 6.283), d = dep(q.z); ctx.fillStyle = rgba('#f47b20', (.08 + .4 * d) * e); ctx.fillRect(q.x - .8, q.y - .8, 1.6, 1.6); }
+      const q = pt((calm() ? gi * 2 : now * g.sp) + gi * 2), d = dep(q.z);
+      ctx.shadowColor = '#f47b20'; ctx.shadowBlur = 12; ctx.fillStyle = rgba('#ffb37a', (.35 + .65 * d) * e);
+      ctx.beginPath(); ctx.arc(q.x, q.y, 1.6 + 1.6 * d, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+    });
+    const c0 = P(0, 0, 0);
+    proj = nodes.map(n => P(n.p.x * e, n.p.y * e, n.p.z * e));
+    // links between alumni who shared a club
+    ctx.lineWidth = 1;
+    links.forEach(([i, j]) => {
+      const a = proj[i], b = proj[j], on = hover === i || hover === j;
+      ctx.strokeStyle = on ? 'rgba(255,255,255,.6)' : `rgba(255,255,255,${(.03 + .07 * dep((a.z + b.z) / 2)) * e})`;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    // spokes from Newton North
+    proj.forEach((q, i) => {
+      const on = hover === i;
+      ctx.lineWidth = on ? 1.8 : .9;
+      ctx.strokeStyle = on ? rgba(nodes[i].c, .95) : rgba('#f47b20', .1 + .28 * dep(q.z));
+      ctx.beginPath(); ctx.moveTo(c0.x, c0.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    });
+    // nodes and the center, back to front
+    const order = proj.map((q, i) => [q.z, i]).concat([[0, -1]]).sort((m, n) => m[0] - n[0]);
+    for (const [, i] of order) {
+      if (i < 0) { drawCenter(c0, now); continue; }
+      const q = proj[i], d = dep(q.z), n = nodes[i], on = hover === i, r = (on ? 7.5 : 3.4 + 3.8 * d) * (.4 + .6 * e);
+      ctx.shadowColor = n.c; ctx.shadowBlur = 6 + 14 * d;
+      ctx.fillStyle = rgba(n.c, on ? 1 : .3 + .7 * d);
+      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, r + 4, 0, 6.283); ctx.stroke(); }
+    }
+    drawLabel(c0);
+    if (hover >= 0 && proj[hover]) placeTip(proj[hover]);
+  }
+  function drawCenter(c, now) {
+    const pulse = calm() ? 0 : (now % 2400) / 2400;
+    if (pulse) { ctx.strokeStyle = rgba('#f47b20', .6 * (1 - pulse)); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.x, c.y, 12 + pulse * 26, 0, 6.283); ctx.stroke(); }
+    ctx.shadowColor = '#f47b20'; ctx.shadowBlur = 26; ctx.fillStyle = '#f47b20';
+    ctx.beginPath(); ctx.arc(c.x, c.y, 12, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1d1d1f';
+    ctx.beginPath(); ctx.moveTo(c.x, c.y - 6.5); ctx.lineTo(c.x + 5, c.y + 5.5); ctx.lineTo(c.x, c.y + 3); ctx.lineTo(c.x - 5, c.y + 5.5); ctx.closePath(); ctx.fill();
+  }
+  function drawLabel(c) {
+    ctx.font = '600 11px -apple-system, BlinkMacSystemFont, Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText('Newton North').width + 16, x = c.x - w / 2, y = c.y + 20;
+    ctx.fillStyle = 'rgba(12,12,14,.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, 20, 10) : ctx.rect(x, y, w, 20); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText('Newton North', c.x, y + 10.5);
+  }
+  function placeTip(q) {
+    const a = nodes[hover].a;
+    if (tip.dataset.id !== a.id) { tip.dataset.id = a.id; tip.innerHTML = `<b>${esc(a.first)} ${esc(a.last)} ’${String(a.cls).slice(2)}</b><span>${esc(a.now)}</span>`; }
+    tip.hidden = false;
+    const x = Math.max(tip.offsetWidth / 2 + 6, Math.min(W - tip.offsetWidth / 2 - 6, q.x)), below = q.y < 70;
+    tip.style.transform = `translate(${x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, ${below ? '18px' : 'calc(-100% - 16px)'})`;
+  }
+  function pick(mx, my) {
+    let best = -1, bd = 1e9;
+    proj.forEach((q, i) => { const dd = Math.hypot(q.x - mx, q.y - my) - q.z * 4; if (dd < bd && Math.hypot(q.x - mx, q.y - my) < 18) { bd = dd; best = i; } });
+    return best;
+  }
+  const setHover = i => { if (i === hover) return; hover = i; stage.classList.toggle('hot', i >= 0); if (i < 0) tip.hidden = true; dirty = true; };
+  const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  stage.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, moved: 0}; vel = 0; try { stage.setPointerCapture(e.pointerId); } catch (er) {} });
+  stage.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.moved > 5) { stage.classList.add('dragging'); setHover(-1); rotY += dx * .008; rotX = Math.max(-1.1, Math.min(.7, rotX + dy * .006)); vel = dx * .008; dirty = true; }
+      return;
+    }
+    if (e.pointerType === 'mouse') setHover(pick(...local(e)));
+  });
+  const end = e => {
+    if (!drag) return;
+    const tap = drag.moved <= 5;
+    drag = null; stage.classList.remove('dragging');
+    if (tap && e.type === 'pointerup') {
+      const i = pick(...local(e));
+      if (i >= 0 && o.onPick && (e.pointerType === 'mouse' || hover === i)) o.onPick(nodes[i].a);
+      else setHover(i);
+    }
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('pointerleave', e => { if (!drag && e.pointerType === 'mouse') setHover(-1); });
+  const shown = () => W && !stage.closest('.screen:not(.on), .view:not(.on)');
+  let seen = false;
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { seen = es[0].isIntersecting; if (seen) wake(); }, {threshold: .05}).observe(stage); else seen = true;
+  function frame(now) {
+    raf = 0;
+    if (!seen || !shown()) { clearTimeout(idle); idle = setTimeout(wake, 400); last = 0; return; }
+    raf = requestAnimationFrame(frame);
+    if (!t0) t0 = now;
+    const dt = last ? Math.min(50, now - last) : 16; last = now;
+    if (!drag) {
+      if (Math.abs(vel) > .0003) { rotY += vel; vel *= .94; dirty = true; }
+      else if (!calm() && hover < 0) rotY += dt * .00016;
+    }
+    if (dirty || !calm()) { draw(now); dirty = false; }
+  }
+  function wake() { if (!raf) raf = requestAnimationFrame(frame); }
+  if ('ResizeObserver' in window) new ResizeObserver(size).observe(cv); else addEventListener('resize', size);
+  size();
+  wake();
+  return {setData, replay() { t0 = 0; dirty = true; wake(); }};
+}
+
+/* ---------- v11: 3D phones, tilting cards ---------- */
+function phones3D() {
+  const land = $('#s-welcome'), trio = $('.trio', land);
+  if (!trio) return;
+  trio.classList.add('d3');
+  let raf = 0, mx = 0, my = 0;
+  const upd = () => {
+    raf = 0;
+    if (calm()) { trio.style.setProperty('--p', '.6'); trio.style.setProperty('--mx', '0'); trio.style.setProperty('--my', '0'); return; }
+    const p = Math.min(1, land.scrollTop / Math.max(260, trio.offsetTop * .85));
+    trio.style.setProperty('--p', p.toFixed(3));
+    trio.style.setProperty('--mx', mx.toFixed(3));
+    trio.style.setProperty('--my', my.toFixed(3));
+  };
+  const req = () => { if (!raf) raf = requestAnimationFrame(upd); };
+  land.addEventListener('scroll', req, {passive: true});
+  land.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; req(); }, {passive: true});
+  upd();
+}
+function tilt3D() {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const SEL = '.yb, .col-card, .hl, .lstep, .ev';
+  let curEl = null;
+  const reset = el => { el.style.transform = ''; el.classList.remove('tilting'); };
+  document.addEventListener('pointermove', e => {
+    const el = calm() ? null : e.target.closest?.(SEL);
+    if (curEl && curEl !== el) reset(curEl);
+    curEl = el;
+    if (!el) return;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    el.classList.add('tilting');
+    el.style.transform = `perspective(900px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg) translateZ(6px)`;
+  }, {passive: true});
+  document.addEventListener('pointerdown', () => { if (curEl) { reset(curEl); curEl = null; } }, true);
+}
+function buildV11() {
+  $$('.sec-row .link').forEach(l => { if (/^See all/.test(l.textContent.trim())) l.classList.add('more'); });
+  const lp = $('#lp-net .net-stage');
+  if (lp) makeNet(lp, {legend: $('#lp-net [data-legend]')}).setData(all());
+  const hm = $('#hm-net');
+  if (hm) NET.home = makeNet(hm, {legend: $('.hero-map [data-legend]'), onPick: a => go('alum-' + a.id)});
+  phones3D();
+  tilt3D();
+}
 function init() {
   buildStatic();
   buildV3();
   buildV4();
   buildV9();
+  buildV11();
   bind();
   applySet();
   let r = parse(location.hash) || S.route || 'welcome';
