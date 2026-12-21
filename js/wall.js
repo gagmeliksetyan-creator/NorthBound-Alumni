@@ -469,7 +469,7 @@ window.FeltWall = (() => {
       opt.onHover?.(p ? p.name : null, p ? {x: p.x, y: p.y, w: p.L, h: p.H, W, H} : null);
       wake();
     }
-    let down = null;
+    let down = null, picked = null;
     stage.addEventListener('pointermove', e => {
       const [x, y] = local(e);
       if (x === px && y === py) return; /* the page moved, not the hand */
@@ -480,8 +480,10 @@ window.FeltWall = (() => {
       wake();
     });
     stage.addEventListener('pointerdown', e => { const [x, y] = local(e); px = x; py = y; down = {x, y, m: 0, n: at(x, y)}; if (e.pointerType === 'mouse' && down.n >= 0) { e.preventDefault(); try { stage.setPointerCapture(e.pointerId); } catch (_) {} } });
-    const up = e => { const d = down; down = null; stage.classList.remove('grabbing'); if (grab) { grab = null; return; } if (d && e.type === 'pointerup' && d.m < 10 && d.n >= 0) opt.onPick?.(list[d.n].name); if (e.pointerType !== 'mouse') px = py = -1e4; };
+    const up = e => { const d = down; down = null; stage.classList.remove('grabbing'); if (grab) { grab = null; return; } picked = d && e.type === 'pointerup' && d.m < 10 && d.n >= 0 ? list[d.n].name : null; if (e.pointerType !== 'mouse') px = py = -1e4; };
     stage.addEventListener('pointerup', up);
+    /* open on click, not on finger up, or the same tap lands on the sheet that just opened and closes it */
+    stage.addEventListener('click', () => { const n = picked; picked = null; if (n) opt.onPick?.(n); });
     stage.addEventListener('pointercancel', up);
     stage.addEventListener('pointerleave', () => { if (!grab) { px = py = -1e4; setHot(-1); } });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; flat(); });
