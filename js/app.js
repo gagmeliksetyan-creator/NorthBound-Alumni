@@ -1058,7 +1058,6 @@ function go(route, o = {}) {
     cur = nx;
     S.route = r;
     syncBar();
-    Scroll.halt();
     if (nx.screen === 'welcome') requestAnimationFrame(Scroll.sync);
     if (nx.screen === 'app' && !nx.alum && !nx.chat) S.lastTab = nx.tab;
     if (nx.screen === 'app' && nx.tab === 'requests' && !nx.alum && !nx.chat) S.unread = false;
@@ -1478,7 +1477,7 @@ function pickFace(id, btn) {
   im.animate([{transformOrigin: '0 0', transform: `translate(${was.left - r.left}px,${was.top - r.top}px) scale(${was.width / r.width})`, zIndex: 5}, {transformOrigin: '0 0', transform: 'none', zIndex: 5}], {duration: 460, easing: EASE});
   if (r.top < 60) toPart('lp-book');
 }
-const toPart = id => { const land = $('#s-welcome'); Scroll.glide(land, $('#' + id).getBoundingClientRect().top - land.getBoundingClientRect().top + land.scrollTop - 64); };
+const toPart = id => { const land = $('#s-welcome'); land.scrollTo({top: $('#' + id).getBoundingClientRect().top - land.getBoundingClientRect().top + land.scrollTop - 64, behavior: calm() ? 'auto' : 'smooth'}); };
 function buildLanding() {
   const land = $('#s-welcome'), A = ALUMNI, yrs = A.map(a => a.cls);
   $('#p-n').textContent = A.length;

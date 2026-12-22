@@ -25,11 +25,11 @@ then open http://localhost:8080. There is no build step.
 | `css/site.css` | All of the styling, light and dark |
 | `js/app.js` | Sample people and posts, and everything you can tap |
 | `js/wall.js` | The felt pennants: cloth, light and shadow in WebGL 2 |
-| `js/scroll.js` | What scrolling does: the pennant that travels down the page, the phone that plays "How it works", and smooth wheel scrolling on computers |
+| `js/scroll.js` | The pennant that travels down the page, and the phone that plays "How it works" when you reach it |
 | `js/ad.js`, `css/ad.css` | The ad that plays on a first visit, and again from "Watch the ad" |
 | `media` | The ad as a wide and a tall video, with their first and still pictures |
 | `js/icons.js` | The one icon set |
-| `vendor` | GSAP 3.15.1 and Lenis 1.3.32, unchanged |
+| `vendor` | GSAP 3.15.1, unchanged |
 | `img/logo.webp` | The logo in every header. `img/icon-*.png` is the same pennant for phones, `img/icon.svg` a simpler one for browser tabs |
 | `img/people` | Portraits, all black and white and cropped to 4:5 |
 
@@ -38,7 +38,7 @@ top of `js/wall.js`.
 
 If a browser has no WebGL 2, the pennants show as still pictures. If someone's
 device asks for less motion, or they turn on "Less motion" in the app, nothing
-moves. Phones and tablets keep their own scrolling.
+moves. The scrolling is always the browser's own.
 
 ## GitHub Pages
 
@@ -77,5 +77,4 @@ to do with Northbound or Newton North.
 The song in the ad is "Seven Nation Army" by The White Stripes. It isn't ours.
 
 Type: League Gothic and Libre Franklin (SIL Open Font License). Icons: Phosphor
-(MIT). Smooth scrolling: Lenis (MIT). The licenses are in `licenses/`. Scroll
-animation: GSAP, free to use under its own [standard license](https://gsap.com/standard-license).
+(MIT). The licenses are in `licenses/`. Animation: GSAP, free to use under its own [standard license](https://gsap.com/standard-license).
