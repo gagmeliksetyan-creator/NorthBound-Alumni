@@ -26,6 +26,8 @@ then open http://localhost:8080. There is no build step.
 | `js/app.js` | Sample people and posts, and everything you can tap |
 | `js/wall.js` | The felt pennants: cloth, light and shadow in WebGL 2 |
 | `js/scroll.js` | What scrolling does: the pennant that travels down the page, the phone that plays "How it works", and smooth wheel scrolling on computers |
+| `js/ad.js`, `css/ad.css` | The ad that plays on a first visit, and again from "Watch the ad" |
+| `media` | The ad as a wide and a tall video, with their first and still pictures |
 | `js/icons.js` | The one icon set |
 | `vendor` | GSAP 3.15.1 and Lenis 1.3.32, unchanged |
 | `img/logo.webp` | The logo in every header. `img/icon-*.png` is the same pennant for phones, `img/icon.svg` a simpler one for browser tabs |
@@ -71,6 +73,8 @@ to do with Northbound or Newton North.
 - Kwame Asante: [Ryan Hoffman](https://unsplash.com/photos/Ft4p5E9HjTQ)
 - Devon Clarke: [Marcos Paulo Prado](https://unsplash.com/photos/0pOlBhSsF80)
 - Rachel Kim: [panitan punpuang](https://unsplash.com/photos/OuxJHYeUYpk)
+
+The song in the ad is "Seven Nation Army" by The White Stripes. It isn't ours.
 
 Type: League Gothic and Libre Franklin (SIL Open Font License). Icons: Phosphor
 (MIT). Smooth scrolling: Lenis (MIT). The licenses are in `licenses/`. Scroll

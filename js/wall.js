@@ -460,7 +460,9 @@ window.FeltWall = (() => {
       arrange(true);
       if (still0()) draw(); else wake();
     }
-    const shown = () => W && !document.hidden && !stage.closest('.screen:not(.on), .view:not(.on)');
+    /* the ad covers everything while it plays, so the cloth warms up and then waits */
+    const covered = () => t > .4 && document.documentElement.classList.contains('ad-on');
+    const shown = () => W && !document.hidden && !stage.closest('.screen:not(.on), .view:not(.on)') && !covered();
     function frame(now) {
       raf = 0;
       if (dead) return;
@@ -560,7 +562,7 @@ window.FeltWall = (() => {
       set, get, pose, drag, hide, take, give,
       gust: v => { poke = Math.max(-1.6, Math.min(1.6, poke + v)); wake(); },
       focus: name => setHot(list.findIndex(p => p.name === name)),
-      replay: () => { if (dead || still0()) return; list.forEach((p, i) => { p.t0 = t + .05 + i * .035; p.sw = 1.35; seat(p, 1.35); }); wake(); },
+      replay: (wait = 0) => { if (dead || still0()) return; list.forEach((p, i) => { p.t0 = t + wait + .05 + i * .035; p.sw = 1.35; seat(p, 1.35); }); wake(); },
       get flat() { return dead; }
     };
   }

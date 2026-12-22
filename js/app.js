@@ -1381,6 +1381,7 @@ function applySet() {
 }
 function resetDemo() {
   try { localStorage.removeItem(KEY); } catch (e) {}
+  window.Ad?.forget();
   S = fresh();
   applySet();
   closePush('alum', true);
@@ -1567,7 +1568,7 @@ function bind() {
       if (t.dataset.focus) { setExMode('people'); $('#q').focus({preventScroll: true}); }
     }
   });
-  $$('dialog').forEach(d => d.addEventListener('cancel', e => { e.preventDefault(); closeDlg(d); }));
+  $$('.dlg').forEach(d => d.addEventListener('cancel', e => { e.preventDefault(); closeDlg(d); }));
   addEventListener('hashchange', () => { const r = parse(location.hash); if (r && r !== S.route) go(r); });
   document.addEventListener('keydown', e => {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
@@ -1892,6 +1893,7 @@ function init() {
   applySet();
   let r = parse(location.hash) || S.route || 'welcome';
   go(r, {instant: true});
+  window.Ad?.ready({wall: WALL.land});
 }
 let booted = false;
 function start(data) {

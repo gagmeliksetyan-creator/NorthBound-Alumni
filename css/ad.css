@@ -1,0 +1,19 @@
+/* The ad that plays on a first visit (js/ad.js). The same in light and dark */
+.ad{--raise:#fff;--ink:#17140f;--edge:#0000004d;--btn:#2b2721;--btn-ink:#fff;--btn-edge:#000;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#27221f;color:var(--ink);z-index:99999;transition:background-color .18s linear}
+.ad:focus,.ad:focus-visible{outline:0}
+.ad video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .34s cubic-bezier(.4,0,.3,1)}
+.ad-bar{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.ad-bar .btn{pointer-events:auto}
+@media(min-aspect-ratio:1/1){.ad-bar{justify-content:flex-end}}
+/* skipped: it fades off the page. Over: the picture is gone but the song plays on */
+.ad.out,.ad.tail{display:block;pointer-events:none}
+.ad.tail{opacity:0;z-index:-1}
+.ad.out .ad-bar,.ad.tail .ad-bar{display:none}
+
+/* the headline's words come up from behind their own baseline */
+.rise{display:inline-block;clip-path:inset(-.1em -.1em 0)}
+.rise>span{display:inline-block}
+
+.ad-link{padding:0;border:0;background:none;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.ad-link:active{opacity:.6}
+@media(min-width:900px){.ad-link{display:none}}
