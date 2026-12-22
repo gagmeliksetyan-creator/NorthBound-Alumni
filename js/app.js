@@ -1058,6 +1058,8 @@ function go(route, o = {}) {
     cur = nx;
     S.route = r;
     syncBar();
+    Scroll.halt();
+    if (nx.screen === 'welcome') requestAnimationFrame(Scroll.sync);
     if (nx.screen === 'app' && !nx.alum && !nx.chat) S.lastTab = nx.tab;
     if (nx.screen === 'app' && nx.tab === 'requests' && !nx.alum && !nx.chat) S.unread = false;
     updateDots();
@@ -1373,6 +1375,7 @@ function applySet() {
   const h = document.documentElement;
   h.style.fontSize = S.set.large ? '112.5%' : '';
   h.classList.toggle('calm', !!S.set.calm);
+  Scroll.sync();
   syncBar();
   Object.values(WALL).forEach(w => w.gust(.01));
 }
@@ -1423,7 +1426,7 @@ function hang(key, host, items, opt = {}) {
     card.className = 'tagcard';
     card.hidden = true;
     el.append(card);
-    w = FeltWall.make(el, {calm, onPick: openCollege, onHover: (n, b) => tagCard(card, n, b), ...opt});
+    w = FeltWall.make(el, {calm, onPick: openCollege, onHover: (n, b) => tagCard(card, n, b, opt.who), ...opt});
     w.el = el;
     WALL[key] = w;
   } else if (w.el.parentNode !== host) host.append(w.el);
@@ -1439,11 +1442,12 @@ function hang(key, host, items, opt = {}) {
   return w;
 }
 /* who went there, next to the pennant you point at */
-function tagCard(card, name, b) {
-  const al = name ? colAlumni(name) : [];
+function tagCard(card, name, b, who) {
+  const al = !name ? [] : who ? who(name) : colAlumni(name);
   card.hidden = !name;
   if (!name) return;
-  card.innerHTML = name === 'Newton North' ? `<p><b>Newton North</b><span>Where all ${al.length} of them started</span></p>` : al.length ? al.slice(0, 3).map(a => `${av(a, 'sm')}<p><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b><span>${esc(a.now)}</span></p>`).join('') : `<p><b>${esc(name)}</b><span>No Tigers yet</span></p>`;
+  const more = al.length - 3;
+  card.innerHTML = who ? `<p><b>${esc(name.split(':')[1])}</b><span>${al.slice(0, 3).map(a => esc(a.first)).join(', ')}${more > 0 ? ` and ${more} more` : ''}</span></p>` : name === 'Newton North' ? `<p><b>Newton North</b><span>Where all ${al.length} of them started</span></p>` : al.length ? al.slice(0, 3).map(a => `${av(a, 'sm')}<p><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b><span>${esc(a.now)}</span></p>`).join('') : `<p><b>${esc(name)}</b><span>No Tigers yet</span></p>`;
   const w = card.offsetWidth, h = card.offsetHeight, below = b.y + b.h + 10 + h < b.H;
   card.style.transform = `translate(${Math.round(Math.max(12, Math.min(b.W - w - 12, b.x + 14)))}px, ${Math.round(below ? b.y + b.h + 10 : b.y - h - 10)}px)`;
 }
@@ -1462,14 +1466,8 @@ const clock = () => new Date().toLocaleTimeString('en-US', {hour: 'numeric', min
 const PHONE = [
   () => `<div class="ps orange"><p class="ps-bar">${clock()}</p><h3>What are you into?</h3><p class="ps-chips">${['Soccer', 'DECA', 'Robotics', 'Debate', 'Business', 'Nursing', 'Boston College', 'Theater'].map((t, i) => `<span class="chip" aria-pressed="${[0, 1, 4, 6].includes(i)}">${t}</span>`).join('')}</p><p class="ps-foot"><span class="btn dark">Show alumni</span></p></div>`,
   () => `<div class="ps"><p class="ps-bar">${clock()}</p><h3>Did what you do</h3>${[['maya-okafor', 'Soccer, DECA'], ['emily-chen', 'DECA'], ['isabella-rossi', 'DECA'], ['kwame-asante', 'Soccer']].map(([id, w]) => { const a = byId(id); return `<p class="ps-row">${av(a)}<span><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b>${esc(a.now)}<i>You too: ${w}</i></span></p>`; }).join('')}</div>`,
-  () => { const a = byId('priya-nair'); return `<div class="ps"><p class="ps-bar">${clock()}</p><p class="ps-row">${av(a)}<span><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b>${esc(a.now)}</span></p><p class="ps-bub mine">Could we talk about direct-admit nursing? I'm figuring out where to apply.</p><p class="ps-bub">Of course! I was so lost on this junior year. Thursday work?</p><p class="ps-bub mine">Yes, thank you!</p><p class="ps-call"><b>Thursday, 4:30 PM</b>15-minute call</p></div>`; }
+  () => { const a = byId('priya-nair'); return `<div class="ps"><p class="ps-bar">${clock()}</p><p class="ps-row ps-who">${av(a)}<span><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b>${esc(a.now)}</span></p><div class="ps-chat"><p class="ps-bub mine">Could we talk about direct-admit nursing? I'm figuring out where to apply.</p><p class="ps-bub">Of course! I was so lost on this junior year. Thursday work?</p><p class="ps-bub mine">Yes, thank you!</p><p class="ps-call"><b>Thursday, 4:30 PM</b>15-minute call</p></div><p class="ps-foot ps-say">Message ${esc(a.first)}</p></div>`; }
 ];
-function showPhone(i) {
-  $$('[data-step-show]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.stepShow === i)));
-  const p = $('#phone');
-  p.innerHTML = PHONE[i]();
-  if (!calm() && cur.screen) p.firstElementChild.animate([{transform: 'translateX(26%)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 380, easing: EASE});
-}
 function pickFace(id, btn) {
   const a = byId(id), big = $('#book-big'), was = btn && $('img', btn).getBoundingClientRect();
   $$('#book-grid [data-face]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.face === id)));
@@ -1477,8 +1475,9 @@ function pickFace(id, btn) {
   if (!was || calm()) return;
   const im = $('.av img', big), r = im.getBoundingClientRect();
   im.animate([{transformOrigin: '0 0', transform: `translate(${was.left - r.left}px,${was.top - r.top}px) scale(${was.width / r.width})`, zIndex: 5}, {transformOrigin: '0 0', transform: 'none', zIndex: 5}], {duration: 460, easing: EASE});
-  if (r.top < 60) $('#lp-book').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (r.top < 60) toPart('lp-book');
 }
+const toPart = id => { const land = $('#s-welcome'); Scroll.glide(land, $('#' + id).getBoundingClientRect().top - land.getBoundingClientRect().top + land.scrollTop - 64); };
 function buildLanding() {
   const land = $('#s-welcome'), A = ALUMNI, yrs = A.map(a => a.cls);
   $('#p-n').textContent = A.length;
@@ -1487,13 +1486,16 @@ function buildLanding() {
   $('#book-grid').innerHTML = A.map(a => `<button type="button" data-face="${a.id}" aria-pressed="false">${av(a, 'fit')}<span>${esc(a.first)} ${esc(a.last)}</span></button>`).join('');
   pickFace('maya-okafor');
   $('#book-grid').addEventListener('click', e => { const b = e.target.closest('[data-face]'); if (b) pickFace(b.dataset.face, b); });
-  showPhone(0);
-  $('#hsteps').addEventListener('click', e => { const b = e.target.closest('[data-step-show]'); if (b) showPhone(+b.dataset.stepShow); });
+  $('#phone').innerHTML = PHONE.map(f => f()).join('');
   /* one pennant per path, as long as the number of Tigers on it */
-  const txt = a => (a.now + ' ' + a.sub).toLowerCase(), did = re => A.filter(a => a.path.some(p => re.test(p.join(' ')))).length;
-  const rows = [['Working', A.filter(a => a.status === 'work').length], ['Four-year college', A.filter(a => a.status === 'college' && !/community college/.test(txt(a))).length], ['Community college', did(/community college/i)], ['Trades', A.filter(a => a.status === 'trade').length], ['ROTC', did(/ROTC/)], ['Gap year', did(/gap year/i)]];
-  const top = Math.max(...rows.map(r => r[1]));
-  $('#paths').innerHTML = rows.map(([l, n]) => `<div class="path-row"><span>${l}</span><p><i style="--w:${(n / top).toFixed(3)}"></i><b>${n}</b></p></div>`).join('');
+  const txt = a => (a.now + ' ' + a.sub).toLowerCase(), did = re => A.filter(a => a.path.some(p => re.test(p.join(' '))));
+  const rows = [['Working', A.filter(a => a.status === 'work')], ['Four-year college', A.filter(a => a.status === 'college' && !/community college/.test(txt(a)))], ['Community college', did(/community college/i)], ['Trades', A.filter(a => a.status === 'trade')], ['ROTC', did(/ROTC/)], ['Gap year', did(/gap year/i)]];
+  const top = Math.max(...rows.map(r => r[1].length));
+  $('#paths').innerHTML = rows.map(([l, n]) => `<div class="path-row"><span>${l}</span><p><i style="--w:${(n.length / top).toFixed(3)}"></i><b>${n.length}</b></p></div>`).join('');
+  const bars = rows.map(([l, n]) => `bar:${l}:${Math.max(1, Math.round(15 * n.length / top))}`);
+  hang('paths', $('#paths-wall'), bars.map(name => ({name})), {region: $('#paths'), shade: [0, 0, 0, .3], firm: 3.4, onPick: undefined, who: name => rows.find(r => r[0] === name.split(':')[1])[1],
+    layout: () => { const box = $('#paths').getBoundingClientRect(); return $$('#paths i').map(i => { const r = i.getBoundingClientRect(); return {x: r.left - box.left, y: r.top - box.top, L: r.width, H: r.height, rot: 0}; }); }});
+  $('#paths').classList.toggle('felted', !WALL.paths.flat);
   /* approve or decline, right on the page */
   $('#wait-cards').innerHTML = PENDING.map(a => `<div class="wc">${av(a, 'fit')}<p><b>${esc(a.first)} ${esc(a.last)} ${patch(a.cls)}</b><span>${esc(a.now)}</span></p><p class="btns"><button type="button" class="btn dark" data-try="Approved">Approve</button><button type="button" class="btn light" data-try="Declined">Decline</button></p></div>`).join('');
   $('#wait-cards').addEventListener('click', e => {
@@ -1507,8 +1509,9 @@ function buildLanding() {
   land.addEventListener('click', e => {
     if (e.target.closest('[data-signin]')) openSignin();
     const b = e.target.closest('[data-lp]');
-    if (b) $('#' + b.dataset.lp)?.scrollIntoView({behavior: calm() ? 'auto' : 'smooth', block: 'start'});
+    if (b) toPart(b.dataset.lp);
   });
+  Scroll.setup({root: land, page: $('#land'), wall: WALL.land, chart: WALL.paths, rows: $('#paths'), bars, calm});
   let y = 0;
   land.addEventListener('scroll', () => {
     const d = land.scrollTop - y, past = land.scrollTop > $('#lp-top').offsetHeight - 70;

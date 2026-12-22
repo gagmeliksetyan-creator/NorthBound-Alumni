@@ -25,7 +25,9 @@ then open http://localhost:8080. There is no build step.
 | `css/site.css` | All of the styling, light and dark |
 | `js/app.js` | Sample people and posts, and everything you can tap |
 | `js/wall.js` | The felt pennants: cloth, light and shadow in WebGL 2 |
+| `js/scroll.js` | What scrolling does: the pennant that travels down the page, the phone that plays "How it works", and smooth wheel scrolling on computers |
 | `js/icons.js` | The one icon set |
+| `vendor` | GSAP 3.15.1 and Lenis 1.3.32, unchanged |
 | `img/people` | Portraits, all black and white and cropped to 4:5 |
 
 To add a college pennant with its real colors, add a line to the list at the
@@ -33,7 +35,7 @@ top of `js/wall.js`.
 
 If a browser has no WebGL 2, the pennants show as still pictures. If someone's
 device asks for less motion, or they turn on "Less motion" in the app, nothing
-moves.
+moves. Phones and tablets keep their own scrolling.
 
 ## GitHub Pages
 
@@ -70,4 +72,5 @@ to do with Northbound or Newton North.
 - Rachel Kim: [panitan punpuang](https://unsplash.com/photos/OuxJHYeUYpk)
 
 Type: League Gothic and Libre Franklin (SIL Open Font License). Icons: Phosphor
-(MIT). The licenses are in `licenses/`.
+(MIT). Smooth scrolling: Lenis (MIT). The licenses are in `licenses/`. Scroll
+animation: GSAP, free to use under its own [standard license](https://gsap.com/standard-license).

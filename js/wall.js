@@ -46,6 +46,8 @@ window.FeltWall = (() => {
   const words = s => { let out = ''; for (const w of s.replace(/ (in|at|of) .*/i, '').split(' ')) { if (out && (out + ' ' + w).length > 16) break; out += (out ? ' ' : '') + w; } return out.toUpperCase().slice(0, 18); };
   const spec = name => {
     if (P[name]) return P[name];
+    /* 'bar:Working:14' is a plain orange pennant, 14 times as long as it is tall */
+    if (name.startsWith('bar:')) return ['', '#f47b20', '#17140f', '#cf5f0e', +name.split(':')[2]];
     const yr = name.match(/^Class of \d\d(\d\d)$/);
     if (yr) return ['CLASS OF ’' + yr[1], '#f3efe7', '#17140f', '#17140f'];
     /* jobs get plain gray felt. School colors are for schools. */
@@ -87,8 +89,9 @@ window.FeltWall = (() => {
   const cloth = new Map();
   function felt(name) {
     if (cloth.has(name)) return cloth.get(name);
-    const [word, body, ink, band] = spec(name), W = Math.round(TH * ratio(name)), c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = W; c.height = TH;
+    const [word, body, ink, band] = spec(name), W = Math.round(TH * ratio(name)), c = document.createElement('canvas'), g = c.getContext('2d'), z = Math.min(1, 2048 / W);
+    c.width = Math.round(W * z); c.height = Math.round(TH * z);
+    g.scale(z, z);
     g.fillStyle = body;
     g.fillRect(0, 0, W, TH);
     const bw = TH * .13;
@@ -118,8 +121,8 @@ window.FeltWall = (() => {
     g.restore();
     g.setLineDash([]);
     g.globalCompositeOperation = 'overlay';
-    g.globalAlpha = .75;
-    g.drawImage(fibres(), 0, 0, W, TH, 0, 0, W, TH);
+    g.globalAlpha = word ? .75 : .32;
+    for (let x = 0; x < W; x += 1024) g.drawImage(fibres(), x, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
     cloth.set(name, c);
@@ -146,11 +149,11 @@ window.FeltWall = (() => {
   /* ---------- drawing ---------- */
   const VS = `#version 300 es
   in vec3 p; in vec3 n; in vec2 uv;
-  uniform vec2 res, mid, jit; uniform float shad;
+  uniform vec2 res, mid, jit; uniform float shad, high;
   out vec3 vn; out vec2 vt; out float vz;
   void main(){
     vec3 q = p; vz = p.z;
-    if (shad > .5) { q.xy += p.z * vec2(.30, .62) + vec2(1.5, 3.) + jit * (1.2 + p.z * .11); q.z = 0.; }
+    if (shad > .5) { float z = p.z + high; q.xy += z * vec2(.30, .62) + vec2(1.5, 3.) + jit * (1.2 + z * .11); q.z = 0.; }
     float f = 1500. / (1500. - q.z);
     vec2 s = (mid + (q.xy - mid) * f) / res * 2. - 1.;
     gl_Position = vec4(s.x, -s.y, -q.z / 3000., 1.);
@@ -159,15 +162,16 @@ window.FeltWall = (() => {
   const FS = `#version 300 es
   precision highp float;
   in vec3 vn; in vec2 vt; in float vz;
-  uniform sampler2D tx, fz; uniform float shad, glow;
+  uniform sampler2D tx, fz, t2; uniform float shad, glow, blend, plain;
   out vec4 o;
   void main(){
     if (shad > .5) { o = vec4(.2); return; }
     vec3 N = normalize(vn); float back = step(N.z, 0.); N *= mix(1., -1., back);
-    vec3 c = texture(tx, vt).rgb;
-    float b = texture(fz, vt * vec2(2.3, 1.)).r - .5;
+    vec3 c = mix(texture(tx, vt).rgb, texture(t2, vt).rgb, blend);
+    float b = (texture(fz, vt * vec2(2.3, 1.)).r - .5) * (1. - .6 * plain);
     float d = dot(normalize(N + vec3(b * .5, b * .5, 0.)), normalize(vec3(-.42, -.62, .72)));
     float l = .34 + .92 * max(d, 0.);
+    l = mix(l, .36 + .64 * min(l, 1.04), plain);
     c = c * l + vec3(1., .96, .9) * pow(1. - abs(N.z), 2.) * .10;
     c = mix(c, c * .62, back) + glow * .05;
     o = vec4(c, 1.);
@@ -255,12 +259,14 @@ window.FeltWall = (() => {
       gl.bindVertexArray(null);
     }
     function rest(p, i, j, sw, out) {
-      const u = i / NX, v = j / NY, s = p.s * (1 + p.lift * .05), L = p.L * s, h = p.H * s;
-      const lx = u * L, ly = h * .5 + (v - .5) * h * taper(u), a = p.rot + sw, c = Math.cos(a), q = Math.sin(a);
+      const u = i / NX, v = j / NY, s = p.s * (1 + p.lift * grow(p)), L = p.L * s, h = p.H * s;
+      const w = (v - .5) * h * taper(u), lx = u * L, ly = h * .5 + (p.roll ? w * Math.cos(p.roll) : w), a = p.rot + sw, c = Math.cos(a), q = Math.sin(a);
       out[0] = p.x + lx * c - ly * q;
       out[1] = p.y + lx * q + ly * c;
-      out[2] = 3 + p.belly * Math.sin(u * 3.0) * 10 + Math.pow(u, 1.4) * p.curl + p.lift * (16 + 30 * u);
+      out[2] = 3 + p.belly * Math.sin(u * 3.0) * 10 + Math.pow(u, 1.4) * p.curl + p.lift * (16 + 30 * u) + (p.roll ? w * Math.sin(p.roll) : 0);
     }
+    /* a chart bar keeps its length when it lifts */
+    const grow = p => p.firm > 2 ? 0 : .05;
     const O = [0, 0, 0];
     function seat(p, sw) {
       for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
@@ -268,6 +274,9 @@ window.FeltWall = (() => {
         rest(p, i, j, sw, O);
         p.q[k] = p.o[k] = O[0]; p.q[k + 1] = p.o[k + 1] = O[1]; p.q[k + 2] = p.o[k + 2] = O[2] + (sw ? 0 : u * 7 * Math.sin(u * 6.5 + p.ph));
       }
+      sizes(p);
+    }
+    function sizes(p) {
       for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
         const u = i / NX, v = j / NY - .5, n = j * (NX + 1) + i, h = p.H * p.s, L = p.L * p.s / NX;
         p.lh[n] = Math.hypot(L, v * h * (taper(u + 1 / NX) - taper(u)));
@@ -302,12 +311,12 @@ window.FeltWall = (() => {
       list = items.map((it, i) => {
         const a = r(), b = r(), c = r(), e = old.get(it.name);
         if (e) return Object.assign(e, it);
-        return {...it, q: new Float32Array(NV * 3), o: new Float32Array(NV * 3), lh: new Float32Array(NV), lv: new Float32Array(NV), ph: a * 6.283, belly: .5 + b, curl: 9 + c * 16, lift: 0, t0: still0() ? null : t + .12 + n++ * .055};
+        return {...it, q: new Float32Array(NV * 3), o: new Float32Array(NV * 3), lh: new Float32Array(NV), lv: new Float32Array(NV), ph: a * 6.283, belly: .5 + b, curl: (9 + c * 16) * (opt.firm ? .3 : 1), firm: opt.firm || 1, lift: 0, t0: still0() ? null : t + .12 + n++ * .055};
       });
       hot = -1;
       if (dead) return flat();
       if (!R) { try { boot(); } catch (e) { console.warn(e); dead = true; return flat(); } }
-      list.forEach(p => { if (!R.tex.has(p.name)) R.tex.set(p.name, upload(felt(p.name))); });
+      list.forEach(p => [p.name, p.into].forEach(k => { if (k && !R.tex.has(k)) R.tex.set(k, upload(felt(k))); }));
       geometry();
       arrange(true);
       wake();
@@ -321,6 +330,7 @@ window.FeltWall = (() => {
       poke *= .965;
       for (let n = 0; n < list.length; n++) {
         const p = list[n];
+        if (p.gone) continue;
         if (p.t0 === null) p.t0 = -10;
         const age = t - p.t0;
         if (age < 0) continue;
@@ -328,13 +338,13 @@ window.FeltWall = (() => {
         p.sw = sw;
         if (turn) spin(p, turn);
         p.lift += ((hot === n ? 1 : 0) - p.lift) * .14;
-        const q = p.q, o = p.o, kk = age < 1.4 ? 190 : 74, g = (p.x + p.L * .5 - front) / wide, G = .20 + .9 * Math.exp(-g * g) + Math.min(1.8, Math.abs(poke)), amp = Math.min(1, p.L / 330);
+        const q = p.q, o = p.o, kk = (age < 1.4 ? 190 : 74) * p.firm, g = (p.x + p.L * .5 - front) / wide, G = .20 + .9 * Math.exp(-g * g) + Math.min(1.8, Math.abs(poke)), amp = Math.min(1, p.L / 330) / (p.firm * .7 + .3);
         for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
           const k = (j * (NX + 1) + i) * 3, u = i / NX, v = j / NY - .5;
           rest(p, i, j, sw, O);
           if (!i) { q[k] = o[k] = O[0]; q[k + 1] = o[k + 1] = O[1]; q[k + 2] = o[k + 2] = O[2]; continue; }
           const x = q[k], y = q[k + 1], z = q[k + 2], w = G * Math.pow(u, .85) * amp;
-          const kn = i < 3 ? 620 : kk;
+          const kn = opt.near === undefined ? i < 3 ? 620 : kk : kk + Math.max(0, 620 - kk) * Math.max(0, 1 - i / 9);
           let ax = (O[0] - x) * kn, ay = (O[1] - y) * kn, az = (O[2] - z) * (kn * .62);
           az += w * (1050 * Math.sin(u * 7.2 - t * 7.4 + p.ph + v * 1.3) + 560 * Math.sin(u * 3.2 - t * 3.6 + p.ph * 2.3));
           ay += w * 190 * Math.sin(u * 4.1 - t * 5.3 + p.ph);
@@ -349,12 +359,12 @@ window.FeltWall = (() => {
         for (let it = 0; it < 3; it++) {
           for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
             const m = j * (NX + 1) + i;
-            if (i < NX) link(q, m, m + 1, p.lh[m] * (1 + p.lift * .05), i === 0);
+            if (i < NX) link(q, m, m + 1, p.lh[m] * (1 + p.lift * grow(p)), i === 0);
             if (j < NY && i) link(q, m, m + NX + 1, p.lv[m], false);
           }
           if (grab && grab.n === n) hold(p);
         }
-        for (let k = 2; k < q.length; k += 3) if (q[k] < 1.5) q[k] = 1.5;
+        if (!p.high) for (let k = 2; k < q.length; k += 3) if (q[k] < 1.5) q[k] = 1.5;
       }
       pvx *= .8; pvy *= .8;
     }
@@ -388,12 +398,13 @@ window.FeltWall = (() => {
           pos[a++] = x / s; pos[a++] = y / s; pos[a++] = z / s;
         }
       }
-      const on = list.map(p => p.t0 === null || t >= p.t0);
+      const up = list.map(p => still0() || p.t0 === null || t >= p.t0), on = list.map((p, i) => up[i] && !p.gone);
       gl.bindBuffer(gl.ARRAY_BUFFER, R.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
       const C = R.cloth, cnt = NX * NY * 6;
       gl.useProgram(C.x);
       gl.uniform2f(C.u.res, W, H); gl.uniform2f(C.u.mid, W / 2, H / 2);
-      gl.uniform1i(C.u.tx, 0); gl.uniform1i(C.u.fz, 1);
+      gl.uniform1i(C.u.tx, 0); gl.uniform1i(C.u.fz, 1); gl.uniform1i(C.u.t2, 2);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, R.fz);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.fz);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.fz);
       gl.bindVertexArray(R.va);
@@ -402,7 +413,7 @@ window.FeltWall = (() => {
       gl.viewport(0, 0, R.fw, R.fh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
       gl.uniform1f(C.u.shad, 1);
-      for (const [jx, jy] of [[0, 0], [1, .3], [-.8, .6], [.3, -1], [-.4, -.7]]) { gl.uniform2f(C.u.jit, jx, jy); for (let i = 0; i < n; i++) if (on[i]) gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, i * cnt * 2); }
+      for (const [jx, jy] of [[0, 0], [1, .3], [-.8, .6], [.3, -1], [-.4, -.7]]) { gl.uniform2f(C.u.jit, jx, jy); for (let i = 0; i < n; i++) if (on[i]) { gl.uniform1f(C.u.high, list[i].high || 0); gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, i * cnt * 2); } }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -413,10 +424,10 @@ window.FeltWall = (() => {
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.fz); gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(R.va);
-      for (let i = 0; i < n; i++) if (on[i]) { gl.uniform1f(C.u.glow, list[i].lift); gl.bindTexture(gl.TEXTURE_2D, R.tex.get(list[i].name)); gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, i * cnt * 2); }
+      for (let i = 0; i < n; i++) if (on[i]) { const p = list[i]; gl.uniform1f(C.u.glow, p.lift + (p.high || 0) * .014); gl.uniform1f(C.u.blend, p.blend || 0); gl.uniform1f(C.u.plain, p.name.startsWith('bar:') ? 1 : p.blend || 0); if (list[i].into) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, R.tex.get(list[i].into)); gl.activeTexture(gl.TEXTURE0); } gl.bindTexture(gl.TEXTURE_2D, R.tex.get(list[i].name)); gl.drawElements(gl.TRIANGLES, cnt, gl.UNSIGNED_SHORT, i * cnt * 2); }
       /* a tack in each corner of the header strip */
       const tk = [];
-      list.forEach((p, i) => { if (!on[i]) return; const f = .5 / NX * p.L * .5, T = [0, NY]; T.forEach((j, z) => { const k = j * (NX + 1) * 3; tk.push(p.q[k] + Math.cos(p.rot) * f + (z ? 1 : -1) * Math.sin(p.rot) * 6, p.q[k + 1] + (z ? -8 : 8), 6 + p.lift * 16); }); });
+      list.forEach((p, i) => { if (!up[i] || p.bare) return; const f = .5 / NX * p.L * .5, T = [0, NY]; T.forEach((j, z) => { const k = j * (NX + 1) * 3; tk.push(p.q[k] + Math.cos(p.rot) * f + (z ? 1 : -1) * Math.sin(p.rot) * 6, p.q[k + 1] + (z ? -8 : 8), 6 + p.lift * 16); }); });
       gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       gl.useProgram(R.tack.x); gl.uniform2f(R.tack.u.res, W, H); gl.uniform2f(R.tack.u.mid, W / 2, H / 2); gl.uniform1f(R.tack.u.dpr, dpr * Math.max(.7, Math.min(1.1, (list[0]?.H || 90) / 95)));
       gl.bindVertexArray(R.vt); gl.bindBuffer(gl.ARRAY_BUFFER, R.tb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tk), gl.DYNAMIC_DRAW); gl.drawArrays(gl.POINTS, 0, tk.length / 3);
@@ -455,6 +466,7 @@ window.FeltWall = (() => {
     function at(x, y) {
       let best = -1, z = -1;
       list.forEach((p, i) => {
+        if (p.gone) return;
         const dx = x - p.x, dy = y - p.y, c = Math.cos(p.rot), s = Math.sin(p.rot), lx = dx * c + dy * s, ly = -dx * s + dy * c - p.H / 2, u = lx / p.L;
         if (u > -.03 && u < 1.03 && Math.abs(ly) < p.H / 2 * taper(u) + 7 && u + p.lift > z) { best = i; z = u + p.lift; }
       });
@@ -464,7 +476,7 @@ window.FeltWall = (() => {
     function setHot(i) {
       if (i === hot) return;
       hot = i; dirty = true;
-      stage.style.cursor = i >= 0 ? 'pointer' : '';
+      stage.style.cursor = i >= 0 && opt.onPick ? 'pointer' : '';
       const p = list[i];
       opt.onHover?.(p ? p.name : null, p ? {x: p.x, y: p.y, w: p.L, h: p.H, W, H} : null);
       wake();
@@ -488,7 +500,7 @@ window.FeltWall = (() => {
     stage.addEventListener('pointerleave', () => { if (!grab) { px = py = -1e4; setHot(-1); } });
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; flat(); });
 
-    const io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) { dirty = true; wake(); } }, {threshold: .02});
+    const io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; if (seen) { dirty = true; wake(); } }, {threshold: opt.near ?? .02});
     io.observe(stage);
     const ro = new ResizeObserver(size);
     ro.observe(stage);
@@ -496,8 +508,44 @@ window.FeltWall = (() => {
     if (!dead) { try { boot(); } catch (e) { console.warn("Pennant wall is flat:", e.message); dead = true; } }
     size();
     if (opt.items) set(opt.items);
+    /* ---------- one pennant, moved by hand ---------- */
+    const get = name => list.find(p => p.name === name);
+    /* the cloth goes along with most of the move and lags with the rest, more toward the tip */
+    function pose(name, v, keep = .88) {
+      const p = get(name);
+      if (!p || !p.q) return;
+      const a = [], b = [0, 0, 0];
+      for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { rest(p, i, j, p.sw || 0, b); a.push(b[0], b[1], b[2]); }
+      Object.assign(p, v);
+      for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k += 3) {
+        const m = i ? 1 - (1 - keep) * i / NX : 1;
+        rest(p, i, j, p.sw || 0, b);
+        for (let c = 0; c < 3; c++) { const d = (b[c] - a[k + c]) * m; p.q[k + c] += d; p.o[k + c] += d; }
+      }
+      sizes(p);
+      dirty = true;
+      wake();
+    }
+    /* the whole stage moved: cloth is heavy, so it trails behind */
+    function drag(name, dx, dy, k = .5) {
+      const p = get(name);
+      if (!p) return;
+      for (let j = 0; j <= NY; j++) for (let i = 1; i <= NX; i++) { const n = (j * (NX + 1) + i) * 3, m = k * i / NX; p.q[n] -= dx * m; p.o[n] -= dx * m * .8; p.q[n + 1] -= dy * m; p.o[n + 1] -= dy * m * .8; }
+    }
+    const hide = (name, gone, bare = gone) => { const p = get(name); if (p) { p.gone = gone; p.bare = bare; dirty = true; wake(); } };
+    /* hand a pennant to another wall without losing a fold */
+    const take = name => { const p = get(name); return {q: p.q.slice(), o: p.o.slice(), x: p.x, y: p.y, ph: p.ph, belly: p.belly}; };
+    function give(name, was) {
+      const p = get(name);
+      if (!p) return;
+      Object.assign(p, {ph: was.ph, belly: was.belly, t0: -10, sw: 0, lift: 0, gone: false, bare: false});
+      for (let k = 0; k < p.q.length; k += 3) for (const [to, from] of [[p.q, was.q], [p.o, was.o]]) { to[k] = from[k] - was.x + p.x; to[k + 1] = from[k + 1] - was.y + p.y; to[k + 2] = from[k + 2]; }
+      sizes(p);
+      dirty = true;
+      wake();
+    }
     return {
-      set,
+      set, get, pose, drag, hide, take, give,
       gust: v => { poke = Math.max(-1.6, Math.min(1.6, poke + v)); wake(); },
       focus: name => setHot(list.findIndex(p => p.name === name)),
       replay: () => { if (dead || still0()) return; list.forEach((p, i) => { p.t0 = t + .05 + i * .035; p.sw = 1.35; seat(p, 1.35); }); wake(); },

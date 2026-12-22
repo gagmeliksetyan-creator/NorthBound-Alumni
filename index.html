@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Northbound alumni demo</title>
-<meta name="claude:search" content="A clickable demo of Northbound, an alumni network website for Newton North High School. Felt college pennants hang on an orange wall and move like real cloth: brush them, pull them or tap one to see which alumni went there. Black and white yearbook portraits, search, chats that open once both sides say yes, a Q&amp;A board, internships and shadow days, and a teacher view that approves people and posts. Orange, black and white. Also called an alumni mentoring directory.">
+<meta name="claude:search" content="A clickable demo of Northbound, an alumni network website for Newton North High School. Felt college pennants hang on an orange wall and move like real cloth: brush them, pull them or tap one to see which alumni went there. The Newton North pennant flies down the page as you scroll and becomes a bar in a chart. Black and white yearbook portraits, search, chats that open once both sides say yes, a Q&amp;A board, internships and shadow days, and a teacher view that approves people and posts. Orange, black and white. Also called an alumni mentoring directory.">
 <meta name="theme-color" content="#f47b20">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,6 +20,9 @@
 
 <!-- Welcome -->
 <section class="screen landing" id="s-welcome" aria-labelledby="w-h">
+<div class="land" id="land">
+  <div class="fly-view" id="fly-view"></div>
+  <div class="fly-page" id="fly-page"></div>
   <header class="gnav" id="gnav">
     <div class="gnav-in">
       <span class="logo"><svg class="mk" viewBox="0 0 60 40" aria-hidden="true"><path d="M2 2 58 18.4v3.2L2 38z"/><path class="n" d="M15 11.4 20.4 13l7.2 9.2v-7.1l5 1.5v7.1l-4.8 1.4-7.6-9.7v8.3l-5.2 1.5z"/><path class="n" d="M2 2l6 1.8v32.4L2 38z"/></svg>Northbound</span>
@@ -45,6 +48,7 @@
   <section class="sec" id="lp-book" aria-labelledby="book-h">
     <div class="sec-in">
       <h2 class="sec-h" id="book-h">They sat in your seat</h2>
+      <span class="stop" id="stop-book" data-rot=".05"></span>
       <p class="lsub"><span id="p-n">20</span> Tigers from the classes of <span id="p-y">2012 to 2025</span>. Pick a face.</p>
       <div class="book">
         <div class="book-big" id="book-big" aria-live="polite"></div>
@@ -55,8 +59,10 @@
 
   <section class="sec tile" id="lp-how" aria-labelledby="how-h">
     <div class="sec-in">
+      <div class="how-pin">
       <h2 class="sec-h" id="how-h">How it works</h2>
       <p class="lsub">It takes about a minute to get started.</p>
+      <span class="stop" id="stop-how" data-rot="-.04"></span>
       <div class="how-grid">
         <ol class="hsteps" id="hsteps">
           <li><button type="button" aria-pressed="true" data-step-show="0"><b>Say what you're into</b><span>Your sports and clubs, the colleges on your list, what you might want to do.</span></button></li>
@@ -65,6 +71,7 @@
         </ol>
         <div class="phone" aria-hidden="true"><div class="phone-in" id="phone"></div></div>
       </div>
+      </div>
     </div>
   </section>
 
@@ -72,7 +79,7 @@
     <div class="sec-in">
       <h2 class="sec-h" id="paths-h">Every path after North</h2>
       <p class="lsub">Not everyone goes straight to a four-year college. Some Tigers count twice, like Ben, who took a gap year and has a job now.</p>
-      <div class="paths" id="paths"></div>
+      <div class="paths-box"><div class="paths" id="paths"></div><div class="wall" id="paths-wall"></div></div>
     </div>
   </section>
 
@@ -135,6 +142,7 @@
       <p>Everyone in this demo is made up, and the numbers come from their sample profiles. The portraits are stock photos of people who have nothing to do with Northbound. Photos on Unsplash by <a href="https://unsplash.com/photos/DrVJk1EaPSc">Isaiah McClean</a>, <a href="https://unsplash.com/photos/wYvCXc-xUTg">Gabriel Arancibia</a>, <a href="https://unsplash.com/photos/WYwNK-zW7u4">Arnab De</a>, <a href="https://unsplash.com/photos/AGlO2jlVE4c">Veroll Sterling</a>, <a href="https://unsplash.com/photos/Ll9YOG20UFI">Nolan Manning</a>, <a href="https://unsplash.com/photos/V16fvLUU35s">Sean S</a>, <a href="https://unsplash.com/photos/IF9TK5Uy-KI">Jake Nackos</a>, <a href="https://unsplash.com/photos/ZoaWz5lst00">Divine Effiong</a>, <a href="https://unsplash.com/photos/N6Pfi3d8duc">oktavianus mulyadi</a>, <a href="https://unsplash.com/photos/iGzHMzRZjRs">Jorge Salvador</a>, <a href="https://unsplash.com/photos/mEZ3PoFGs_k">Michael Dam</a>, <a href="https://unsplash.com/photos/ZmmAnliy1d4">nrd</a>, <a href="https://unsplash.com/photos/xSEFkIAopxA">Brooke Balentine</a>, <a href="https://unsplash.com/photos/OFSQ6bHjFjs">Hà Nguyễn</a>, <a href="https://unsplash.com/photos/kXmKqYOGA4Y">Christina @ wocintechchat.com</a>, <a href="https://unsplash.com/photos/LFM0x6gpUA8">Nicholas Pinto</a>, <a href="https://unsplash.com/photos/EnppVuXbcCE">Alexander Aguero</a>, <a href="https://unsplash.com/photos/WC7KIHo13Fc">Juan Encalada</a>, <a href="https://unsplash.com/photos/lNNHyRbmm0o">Jorik Kleen</a>, <a href="https://unsplash.com/photos/Ft4p5E9HjTQ">Ryan Hoffman</a>, <a href="https://unsplash.com/photos/0pOlBhSsF80">Marcos Paulo Prado</a>, <a href="https://unsplash.com/photos/OuxJHYeUYpk">panitan punpuang</a>.</p>
     </div>
   </footer>
+</div>
 </section>
 
 <!-- Interests -->
@@ -556,8 +564,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/wall.js"></script>
+<script src="js/scroll.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
