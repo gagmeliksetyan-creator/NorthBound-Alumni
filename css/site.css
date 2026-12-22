@@ -90,9 +90,8 @@ h1 .yr,h3 .yr,.yb-name .yr{color:inherit;opacity:.55;font-weight:400}
 
 /* ---------- logo ---------- */
 .logo{display:inline-flex;align-items:center;gap:9px;font:400 1.625rem/1 var(--head);text-transform:uppercase}
-.mk{flex:none;width:39px;height:26px;fill:currentColor}
-.mk .n{fill:var(--orange)}
-.gnav:not(.past) .mk .n,.grad .mk .n{fill:var(--orange)}
+.mk{flex:none;width:47px;height:36px;--line:light-dark(#0000,#f6f4f0b0);filter:drop-shadow(0 .6px 0 var(--line)) drop-shadow(0 -.6px 0 var(--line))}
+.gnav:not(.past) .mk,.grad .mk{filter:none}
 
 /* ---------- pennant walls ---------- */
 .wall{position:absolute;inset:0}
@@ -281,6 +280,8 @@ html.noanim *,html.noanim *::before,html.noanim *::after,html.calm *,html.calm *
 .stage{position:relative;overflow:hidden;overflow:clip;grid-row:2}
 .view{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;background:var(--page);visibility:hidden;transition:transform .45s var(--ease)}
 .view.on{visibility:visible}
+/* Without this, Chrome sometimes leaves part of a tab invisible after a switch: it keeps the old, hidden style while the section animates in. */
+.view.on .wrap>*,.view.on .hh-copy>*{visibility:inherit}
 .view.under{transform:translateX(-12%)}
 .view.push{z-index:6;transform:translateX(100%)}
 .view.push.in{transform:none}

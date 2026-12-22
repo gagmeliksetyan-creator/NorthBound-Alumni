@@ -28,6 +28,7 @@ then open http://localhost:8080. There is no build step.
 | `js/scroll.js` | What scrolling does: the pennant that travels down the page, the phone that plays "How it works", and smooth wheel scrolling on computers |
 | `js/icons.js` | The one icon set |
 | `vendor` | GSAP 3.15.1 and Lenis 1.3.32, unchanged |
+| `img/logo.webp` | The logo in every header. `img/icon-*.png` is the same pennant for phones, `img/icon.svg` a simpler one for browser tabs |
 | `img/people` | Portraits, all black and white and cropped to 4:5 |
 
 To add a college pennant with its real colors, add a line to the list at the

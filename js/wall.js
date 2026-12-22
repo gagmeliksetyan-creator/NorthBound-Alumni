@@ -5,9 +5,9 @@
 window.FeltWall = (() => {
   'use strict';
 
-  /* what the pennant says, then felt, letters, header strip */
+  /* what the pennant says, then felt, letters, header strip, length (0 fits the word), and tiger stripes at the tip */
   const P = {
-    'Newton North': ['NEWTON NORTH', '#17140f', '#f47b20', '#f47b20'],
+    'Newton North': ['NEWTON NORTH', '#17140f', '#f47b20', '#f3efe7', 3.2, true],
     'Boston College': ['BOSTON COLLEGE', '#7d1a2a', '#eccb80', '#eccb80'],
     'Northeastern University': ['NORTHEASTERN', '#c1212c', '#f6f3ed', '#17140f'],
     'University of Michigan': ['MICHIGAN', '#0c2a52', '#ffcb1f', '#ffcb1f'],
@@ -39,7 +39,6 @@ window.FeltWall = (() => {
     'University of Pennsylvania': ['PENN', '#8c1a2e', '#f6f3ed', '#14305f'],
     'Union apprenticeship': ['UNION', '#f3efe7', '#1c4f9c', '#c1212c'],
     'Army ROTC': ['ARMY ROTC', '#434b35', '#e3c662', '#17140f'],
-    'N': ['N', '#17140f', '#f47b20', '#f3efe7', 1.5], /* the app icon */
     'Gap year': ['GAP YEAR', '#f3efe7', '#17140f', '#0d5b3a']
   };
   const DARK = ['#1c3b73', '#0d5b3a', '#7b1f2c', '#1d1b19', '#46297a'];
@@ -86,10 +85,22 @@ window.FeltWall = (() => {
     }
     return fuzz;
   }
+  /* the logo's stripes: in from each edge by turns, thinner toward the tip */
+  function stripes(g, W, ink) {
+    g.save();
+    g.fillStyle = ink; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 4; g.shadowOffsetY = 3;
+    [[.735, 1], [.79, 0], [.835, 1], [.885, 0], [.925, 1], [.96, 0]].forEach(([u, top], i) => {
+      const x = u * W, w = W * (.036 - i * .0035), lean = W * (.045 - i * .004), y = v => top ? v * TH : TH - v * TH;
+      g.beginPath(); g.moveTo(x - w / 2, y(-.02)); g.lineTo(x + w / 2, y(-.02));
+      g.quadraticCurveTo(x + w * .75, y(.26), x + lean, y(.52));
+      g.quadraticCurveTo(x - w * .35, y(.3), x - w / 2, y(-.02)); g.fill();
+    });
+    g.restore();
+  }
   const cloth = new Map();
   function felt(name) {
     if (cloth.has(name)) return cloth.get(name);
-    const [word, body, ink, band] = spec(name), W = Math.round(TH * ratio(name)), c = document.createElement('canvas'), g = c.getContext('2d'), z = Math.min(1, 2048 / W);
+    const [word, body, ink, band, , tiger] = spec(name), W = Math.round(TH * ratio(name)), c = document.createElement('canvas'), g = c.getContext('2d'), z = Math.min(1, 2048 / W);
     c.width = Math.round(W * z); c.height = Math.round(TH * z);
     g.scale(z, z);
     g.fillStyle = body;
@@ -103,7 +114,7 @@ window.FeltWall = (() => {
     g.strokeStyle = 'rgba(0,0,0,.32)';
     [bw * .16, bw * .84].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TH); g.stroke(); });
     /* sewn letters, sized to the cloth. The mesh tapers them toward the tip. */
-    const x0 = bw + TH * .09, x1 = W * .86, room = x1 - x0;
+    const x0 = bw + TH * .09, x1 = W * (tiger ? .7 : .86), room = x1 - x0;
     g.font = '400 300px "League Gothic", Impact, "Arial Narrow", sans-serif';
     g.textBaseline = 'alphabetic';
     const m = g.measureText(word), cap = m.actualBoundingBoxAscent || 216, k = TH * .64 / cap;
@@ -120,6 +131,7 @@ window.FeltWall = (() => {
     g.strokeStyle = 'rgba(0,0,0,.22)'; g.strokeText(word, 0, 0);
     g.restore();
     g.setLineDash([]);
+    if (tiger) stripes(g, W, ink);
     g.globalCompositeOperation = 'overlay';
     g.globalAlpha = word ? .75 : .32;
     for (let x = 0; x < W; x += 1024) g.drawImage(fibres(), x, 0);
@@ -583,5 +595,5 @@ window.FeltWall = (() => {
     return out;
   }
 
-  return {make, still, ratio, spec, names: Object.keys(P).filter(n => n !== 'N')};
+  return {make, still, ratio, spec, names: Object.keys(P)};
 })();
