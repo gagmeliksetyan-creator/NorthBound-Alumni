@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Northbound, three phones at once</title>
+<meta name="description" content="A student, an alum and a teacher using Northbound at the same time. Everyone is made up.">
+<meta name="theme-color" content="#f47b20">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/icon-192.png" sizes="192x192">
+<link rel="preload" href="../fonts/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="stylesheet" href="show.css">
+</head>
+<body class="show">
+<header class="side">
+  <h1>See it work</h1>
+  <ol class="score" id="score"></ol>
+  <p class="hint" id="hint" aria-live="polite"></p>
+  <div class="btns"><button class="btn dark big" type="button" id="play">Play it for me</button><button class="btn light big" type="button" id="again">Start over</button></div>
+  <p class="made">Everyone here is made up, and the faces are stock photos. Nothing you type leaves this browser.</p>
+</header>
+<div class="pick" id="pick" role="group" aria-label="Which phone"></div>
+<main class="phones" id="phones"></main>
+<div class="finger" id="finger" aria-hidden="true"></div>
+<script type="module" src="js/show.js"></script>
+</body>
+</html>

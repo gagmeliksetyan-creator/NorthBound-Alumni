@@ -11,6 +11,17 @@ This is a student project, not an official school site, and it isn't connected
 to any college it names. Everyone in it is made up. What you do in the demo is
 saved only in your own browser.
 
+There are two parts. The front page is the demo: a tour with sample people. `app/`
+is the working version, where a student, an alum and a teacher really reach each
+other. It runs in practice mode, also with made-up people, until the school says
+yes and someone follows [`firebase/GO-LIVE.md`](firebase/GO-LIVE.md).
+
+- Try it: https://gagmeliksetyan-creator.github.io/NorthBound-Alumni/app/
+- Three phones side by side, for showing someone:
+  https://gagmeliksetyan-creator.github.io/NorthBound-Alumni/app/show.html
+- What it would keep about people:
+  https://gagmeliksetyan-creator.github.io/NorthBound-Alumni/app/privacy.html
+
 ## Run it
 
     python3 -m http.server 8080
@@ -29,7 +40,11 @@ then open http://localhost:8080. There is no build step.
 | `js/ad.js`, `css/ad.css` | The ad that plays on a first visit, and again from "Watch the ad" |
 | `media` | The ad as a wide and a tall video, with their first and still pictures |
 | `js/icons.js` | The one icon set |
-| `vendor` | GSAP 3.15.1, unchanged |
+| `app` | The working version. `config.js` turns it on, `js/app.js` runs the screens, `js/actions.js` is everything a person can do, `js/practice.js` and `js/live.js` are the two places it can save to |
+| `app/show.html` | Three phones side by side, for presenting |
+| `app/privacy.html` | What Northbound keeps, and who can see it |
+| `firebase` | For the real thing: who can see and do what (`firestore.rules`), the emails (`emails.gs`), how to switch it on (`GO-LIVE.md`), and the tests |
+| `vendor` | GSAP 3.15.1, unchanged, and Google's Firebase library 13.5.1 packed into one file from `firebase/sdk.js` |
 | `img/logo.webp` | The logo in every header. `img/icon-*.png` is the same pennant for phones, `img/icon.svg` a simpler one for browser tabs |
 | `img/people` | Portraits, all black and white and cropped to 4:5 |
 
@@ -77,4 +92,4 @@ to do with Northbound or Newton North.
 The song in the ad is "Seven Nation Army" by The White Stripes. It isn't ours.
 
 Type: League Gothic and Libre Franklin (SIL Open Font License). Icons: Phosphor
-(MIT). The licenses are in `licenses/`. Animation: GSAP, free to use under its own [standard license](https://gsap.com/standard-license).
+(MIT). Sign-in and database library: Firebase (Apache 2.0). The licenses are in `licenses/`. Animation: GSAP, free to use under its own [standard license](https://gsap.com/standard-license).

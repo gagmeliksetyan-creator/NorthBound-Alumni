@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What Northbound keeps</title>
+<meta name="description" content="What Northbound saves about students, alumni and teachers, who can see it, and how to erase it.">
+<meta name="theme-color" content="#f47b20">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/icon-192.png" sizes="192x192">
+<link rel="preload" href="../fonts/league-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+<link rel="stylesheet" href="privacy.css">
+</head>
+<body class="keeps">
+<header class="k-top"><a class="logo" href="./"><img class="mk" src="../img/logo.webp" width="47" height="36" alt="">Northbound</a></header>
+<main class="k-in">
+  <h1>What Northbound keeps</h1>
+  <p class="k-now" id="now">Nothing yet. Northbound is still a practice version, and what you try in it never leaves your browser. This is how it would work once the school says yes.</p>
+
+  <section>
+    <h2>Students</h2>
+    <table>
+      <thead><tr><th scope="col">What</th><th scope="col">Who can see it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Your full name and school email</th><td>Teachers. Alumni see "Jordan L."</td></tr>
+        <tr><th scope="row">Your grade, sports and clubs</th><td>Alumni you write to, and teachers</td></tr>
+        <tr><th scope="row">Career ideas</th><td>You and teachers</td></tr>
+        <tr><th scope="row">Requests and chats</th><td>You, that alum, and teachers</td></tr>
+        <tr><th scope="row">Questions on the Q&amp;A board</th><td>Everyone signed in sees "A junior asked". Only teachers see your name</td></tr>
+        <tr><th scope="row">Events you sign up for</th><td>You and teachers</td></tr>
+        <tr><th scope="row">Anything you report</th><td>Only teachers. The other person never finds out who sent it</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Alumni</h2>
+    <table>
+      <thead><tr><th scope="col">What</th><th scope="col">Who can see it</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Your page and photo</th><td>Teachers first. Everyone signed in, once a teacher approves it</td></tr>
+        <tr><th scope="row">Your email, and who remembers you</th><td>Only teachers</td></tr>
+        <tr><th scope="row">A teacher's note about your page</th><td>You and teachers</td></tr>
+        <tr><th scope="row">Replies and chats</th><td>You, that student, and teachers</td></tr>
+        <tr><th scope="row">Answers and posts</th><td>Everyone signed in</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Never asked for</h2>
+    <p>Phone numbers, home addresses, birthdays, grades on your transcript, or where you are. Phone numbers, emails, links and social handles are blocked in messages too. There are no ads, and nothing counts what you look at.</p>
+  </section>
+
+  <section>
+    <h2>Where it's kept</h2>
+    <p>In Google's database, Firebase. It's encrypted on the way there and while it's stored. Google also logs the internet address you sign in from for a few weeks, to stop break-ins. <a href="https://firebase.google.com/support/privacy">Read Google's page about it</a>.</p>
+    <p>Whoever runs the school's Google project can open the database, so that should be someone on staff.</p>
+  </section>
+
+  <section>
+    <h2>Erasing it</h2>
+    <p>Open the You tab and tap "Delete my account". Your profile or page is gone right away. A teacher then erases your requests, chats and questions. Google clears its own backups within 180 days.</p>
+    <p>Teachers can also download requests and chats, in case the school has to keep a record.</p>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <p id="ask">Ask any teacher who runs Northbound, or tap "Tell a teacher" in the You tab.</p>
+  </section>
+</main>
+<script type="module">
+import config from './config.js';
+if (config.firebase) document.getElementById('now').textContent = 'Only what it takes to put a student and an alum in touch, with a teacher able to see all of it.';
+if (config.contact) document.getElementById('ask').textContent = `Ask ${config.contact}, or tap "Tell a teacher" in the You tab.`;
+</script>
+</body>
+</html>

@@ -1,0 +1,285 @@
+rules_version = '2';
+
+/* Who can see and do what on the real Northbound.
+   Google checks every line of this on its own servers, so nobody can get around it from the page.
+
+   Before you use it: ask the school's IT staff how student and staff emails end, and put that in schoolAccount(). */
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    /* ---------- who is asking ---------- */
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function uid() { return request.auth.uid; }
+    function email() { return request.auth.token.email.lower(); }
+    function schoolAccount() { return email().matches('[^@]+@newton[.]k12[.]ma[.]us'); }
+
+    function acct(id) { return get(/databases/$(db)/documents/users/$(id)).data; }
+    function active() { return exists(/databases/$(db)/documents/users/$(uid())) && acct(uid()).off == false; }
+    function teacher() { return signedIn() && exists(/databases/$(db)/documents/teachers/$(email())); }
+    function student() { return signedIn() && schoolAccount() && active() && acct(uid()).role == 'student'; }
+    function page(id) { return get(/databases/$(db)/documents/alumni/$(id)).data; }
+    function alum() { return signedIn() && active() && acct(uid()).role == 'alum' && exists(/databases/$(db)/documents/alumni/$(uid())) && page(uid()).live == true; }
+    function member() { return teacher() || student() || alum(); }
+
+    function site() {
+      return exists(/databases/$(db)/documents/site/settings) ? get(/databases/$(db)/documents/site/settings).data : {'chats': true, 'checkQuestions': true, 'signups': true, 'calls': false};
+    }
+    /* off until a teacher turns it on: calls, club visits, shadow days and opportunities */
+    function calls() { return site().get('calls', false) == true; }
+
+    /* ---------- what a value may look like ---------- */
+    function next() { return request.resource.data; }
+    function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function words(v, n, max) { return v is list && v.size() <= n && v.join('').size() <= n * max; }
+    function now(v) { return v == request.time; }
+    function only(keys) { return next().diff(resource.data).affectedKeys().hasOnly(keys); }
+    /* no phone numbers, emails, @names or links */
+    function clean(v) {
+      return !v.matches('(?s).*[0-9]{3}[^0-9A-Za-z]{0,3}[0-9]{3}[^0-9A-Za-z]{0,3}[0-9]{4}.*')
+        && !v.matches('(?s).*[^\\s]@[^\\s]+[.][^\\s]+.*')
+        && !v.matches('(?s)(.*\\s)?@[A-Za-z0-9_.]{2,}.*')
+        && !v.matches('(?is).*(https?://|www[.]).*');
+    }
+    function day() { return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day()); }
+    function month() { return string(request.time.year()) + '-' + string(request.time.month()); }
+    /* students show up as "Jordan L.", never with a full last name */
+    function shortName(a) { return a.last.size() > 0 ? a.first + ' ' + a.last[0:1] + '.' : a.first; }
+
+    /* ---------- accounts: private to you and teachers ---------- */
+    match /users/{id} {
+      /* what you write about yourself. A teacher's note, and who checked your page, are only theirs to write. */
+      function mine() { return ['role', 'first', 'last', 'grade', 'clubs', 'fields', 'colleges', 'email', 'google', 'at', 'off', 'notify', 'proof']; }
+      function good() {
+        /* the name on their Google account, so a teacher can compare it with what they typed */
+        return next().google == request.auth.token.get('name', '') && text(next().get('proof', ''), 0, 120)
+          && text(next().first, 1, 40) && text(next().last, 0, 40) && next().off == false && next().email == email()
+          && words(next().get('clubs', []), 20, 40) && words(next().get('fields', []), 12, 20) && words(next().get('colleges', []), 12, 60)
+          && next().get('notify', 'each') in ['each', 'weekly', 'none']
+          && ((next().role == 'student' && schoolAccount() && next().grade in [9, 10, 11, 12]) || (next().role == 'alum' && !schoolAccount()));
+      }
+      allow read: if signedIn() && (uid() == id || teacher());
+      allow create: if signedIn() && uid() == id && next().keys().hasOnly(mine()) && good() && now(next().at) && !exists(/databases/$(db)/documents/blocked/$(email()));
+      allow update: if signedIn() && uid() == id && resource.data.off == false && only(mine()) && good() && next().role == resource.data.role && next().at == resource.data.at;
+      allow update: if teacher() && only(['off']) && next().off is bool;
+      /* the note lives here and not on the page, because every student can open the page */
+      allow update: if teacher() && only(['why', 'checkedBy', 'checkedAt']) && text(next().get('why', ''), 0, 300) && next().checkedBy == email() && now(next().checkedAt);
+      /* you can delete your own account, unless a teacher paused it */
+      allow delete: if teacher() || (signedIn() && uid() == id && resource.data.off == false);
+    }
+    /* paused people can't come back with a fresh account */
+    match /blocked/{mail} {
+      allow read, delete: if teacher();
+      allow create: if teacher() && mail == mail.lower() && next().keys().hasOnly(['by', 'at']) && next().by == email();
+    }
+
+    /* The first teacher is added by hand in the Firebase console. After that, teachers add each other. */
+    match /teachers/{mail} {
+      allow get: if signedIn() && (email() == mail || teacher());
+      allow list: if teacher();
+      allow create: if teacher() && mail == mail.lower() && mail.matches('[^@]+@[^@]+') && next().keys().hasOnly(['name', 'by', 'at']) && text(next().name, 0, 60) && next().by == email();
+      allow delete: if teacher() && mail != email();
+    }
+
+    match /site/settings {
+      allow read: if signedIn();
+      allow write: if teacher() && next().keys().hasOnly(['chats', 'checkQuestions', 'signups', 'calls']) && next().chats is bool && next().checkQuestions is bool && next().signups is bool && next().calls is bool;
+    }
+
+    /* ---------- alumni pages: hidden until a teacher says yes ---------- */
+    /* Google gives up on a rule after 1000 small steps, so this looks at each thing once. `matches` also makes sure it's text. */
+    function goodPage(d) {
+      return d.first.matches('.{1,40}') && d.last.matches('.{1,40}') && d.cls is int && d.cls >= 1950 && d.cls <= request.time.year()
+        && d.status in ['college', 'work', 'trade', 'service', 'gap'] && d.now.matches('.{2,90}') && d.sub.matches('.{0,90}') && d.field.matches('.{2,20}')
+        && words(d.clubs, 20, 40) && words(d.ask, 5, 40) && d.note.matches('(?s).{0,220}')
+        && d.path is list && d.path.size() <= 4 && stop(d.path, 0) && stop(d.path, 1) && stop(d.path, 2) && stop(d.path, 3)
+        && clean([d.first, d.last, d.now, d.sub, d.note, d.clubs.join(' .... '), d.ask.join(' .... '), said(d.path, 0), said(d.path, 1), said(d.path, 2), said(d.path, 3)].join(' .... '))
+        && goodPhoto(d.thumb, 7000) && goodOpen(d);
+    }
+    function stop(p, i) { return p.size() <= i || (p[i].keys().hasOnly(['w', 'where', 'what']) && p[i].w.matches('.{0,24}') && p[i].where.matches('.{1,80}') && p[i].what.matches('.{0,90}')); }
+    function said(p, i) { return p.size() <= i ? '' : p[i].w + ' .... ' + p[i].where + ' .... ' + p[i].what; }
+    /* what an alum is open to, how many a month, and how fast they answer */
+    function goodOpen(d) { return d.open.hasOnly(['q', 'call', 'club', 'shadow', 'chat']) && d.open.size() >= 1 && d.open.size() <= 5 && d.cap in [2, 5, 999] && d.reply.matches('.{0,30}'); }
+    function goodPhoto(v, max) { return v is string && v.size() <= max && (v == '' || v[0:23] == 'data:image/jpeg;base64,'); }
+    function pageKeys() { return ['first', 'last', 'cls', 'status', 'now', 'sub', 'field', 'clubs', 'ask', 'note', 'path', 'thumb', 'open', 'cap', 'reply']; }
+
+    match /alumni/{id} {
+      allow get: if signedIn() && (uid() == id || teacher() || (resource.data.live == true && member()));
+      allow list: if teacher() || (resource.data.live == true && member());
+      allow create: if signedIn() && uid() == id && !schoolAccount() && site().signups == true
+        && getAfter(/databases/$(db)/documents/users/$(id)).data.role == 'alum' && getAfter(/databases/$(db)/documents/users/$(id)).data.off == false
+        && next().keys().hasOnly(pageKeys().concat(['state', 'live', 'thanks', 'at'])) && goodPage(next())
+        && next().state == 'waiting' && next().live == false && next().thanks == 0 && now(next().at);
+      /* still waiting, or not approved yet: change anything on your page and send it again */
+      allow update: if signedIn() && uid() == id && active() && resource.data.state in ['waiting', 'no'] && only(pageKeys().concat(['state'])) && next().state == 'waiting' && goodPage(next());
+      /* live: what you're open to, your limit and taking a break. Words go through a teacher (see edits). */
+      allow update: if alum() && uid() == id && only(['open', 'cap', 'reply', 'state']) && goodOpen(next()) && next().state in ['ok', 'paused'];
+      /* one thank-you per student */
+      allow update: if student() && resource.data.live == true && only(['thanks']) && next().thanks == resource.data.thanks + 1
+        && !exists(/databases/$(db)/documents/thanks/$(id + '_' + uid())) && existsAfter(/databases/$(db)/documents/thanks/$(id + '_' + uid()));
+      allow update: if teacher() && only(pageKeys().concat(['state', 'live'])) && next().state in ['waiting', 'ok', 'paused', 'no'] && next().live == (next().state in ['ok', 'paused']);
+      allow delete: if teacher() || (signedIn() && uid() == id);
+    }
+    match /edits/{id} {
+      allow read: if signedIn() && (uid() == id || teacher());
+      allow create, update: if alum() && uid() == id && next().keys().hasOnly(pageKeys().concat(['at', 'photo'])) && goodPage(next()) && now(next().at) && goodPhoto(next().get('photo', ''), 90000);
+      allow delete: if signedIn() && (uid() == id || teacher());
+    }
+    match /photos/{id} {
+      allow get: if signedIn() && (uid() == id || teacher() || (member() && page(id).live == true));
+      allow list: if teacher();
+      allow create, update: if signedIn() && uid() == id && active() && next().keys().hasOnly(['src']) && next().src != '' && goodPhoto(next().src, 90000) && page(id).state in ['waiting', 'no'];
+      allow create, update: if teacher() && next().keys().hasOnly(['src']) && goodPhoto(next().src, 90000);
+      allow delete: if teacher() || (signedIn() && uid() == id);
+    }
+    match /thanks/{id} {
+      allow read: if signedIn() && (resource.data.from == uid() || teacher());
+      allow create: if student() && id == next().to + '_' + uid() && next().keys().hasOnly(['from', 'to', 'at']) && next().from == uid() && now(next().at)
+        && getAfter(/databases/$(db)/documents/alumni/$(next().to)).data.thanks == page(next().to).thanks + 1;
+      allow delete: if teacher();
+    }
+
+    /* ---------- requests: one student, one alum, and every teacher ----------
+       At most five a day from a student. At most what the alum said yes to each month. */
+    match /requests/{id} {
+      function toPage() { return page(next().to); }
+      function counted() { return getAfter(/databases/$(db)/documents/load/$(next().to)).data.last == id; }
+      allow read: if signedIn() && (resource.data.from == uid() || resource.data.to == uid() || teacher());
+      allow create: if student()
+        && id in [uid() + '_' + day() + '_1', uid() + '_' + day() + '_2', uid() + '_' + day() + '_3', uid() + '_' + day() + '_4', uid() + '_' + day() + '_5']
+        && next().keys().hasOnly(['from', 'fromName', 'fromGrade', 'fromClubs', 'to', 'toName', 'type', 'topic', 'msg', 'free', 'opp', 'oppTitle', 'status', 'at'])
+        && next().from == uid() && next().fromName == shortName(acct(uid())) && next().fromGrade == acct(uid()).grade && next().fromClubs == acct(uid()).clubs
+        && toPage().state == 'ok' && next().toName == toPage().first + ' ' + toPage().last
+        && next().status == 'sent' && now(next().at)
+        && text(next().msg, 15, 600) && clean(next().msg) && text(next().topic, 0, 40) && words(next().get('free', []), 3, 30)
+        && (next().type == 'q' || calls())
+        && ((next().type in ['q', 'call', 'club', 'shadow'] && next().type in toPage().open && !('opp' in next()))
+          || (next().type == 'opp' && get(/databases/$(db)/documents/opps/$(next().opp)).data.state == 'ok' && get(/databases/$(db)/documents/opps/$(next().opp)).data.by == next().to && text(next().oppTitle, 1, 80)))
+        && counted();
+      /* the alum: seen it, answered it, offered a time for a call, or not this time */
+      allow update: if alum() && resource.data.to == uid() && resource.data.status == 'sent' && only(['status']) && next().status == 'seen';
+      allow update: if alum() && resource.data.to == uid() && resource.data.status in ['sent', 'seen'] && only(['status', 'reply', 'replyAt']) && next().status == 'replied' && text(next().reply, 2, 1500) && clean(next().reply) && now(next().replyAt);
+      allow update: if alum() && calls() && resource.data.to == uid() && resource.data.type == 'call' && resource.data.status in ['sent', 'seen', 'time'] && only(['status', 'callAt', 'replyAt']) && next().status == 'time' && next().callAt is timestamp && next().callAt > request.time && now(next().replyAt);
+      allow update: if alum() && resource.data.to == uid() && resource.data.status in ['sent', 'seen'] && only(['status']) && next().status == 'no';
+      /* the student: take it back */
+      allow update: if student() && resource.data.from == uid() && resource.data.status in ['sent', 'seen', 'time'] && only(['status']) && next().status == 'canceled';
+      /* a teacher sets up every call, with the school's own video link */
+      allow update: if teacher() && only(['status', 'link', 'by']) && next().by == email() && ((next().status == 'booked' && resource.data.status in ['time', 'booked'] && next().link.matches('https://meet[.]google[.]com/[a-z0-9-]+')) || next().status == 'closed');
+      allow delete: if teacher();
+    }
+    match /load/{id} {
+      function before() { return resource != null && resource.data.month == month() ? resource.data.n : 0; }
+      function req() { return getAfter(/databases/$(db)/documents/requests/$(next().last)).data; }
+      /* other alumni can't look, because the last request says which student sent it */
+      allow read: if signedIn() && (uid() == id || student() || teacher());
+      allow create, update: if student() && next().keys().hasOnly(['month', 'n', 'last']) && next().month == month() && next().n == before() + 1 && next().n <= page(id).cap
+        && !exists(/databases/$(db)/documents/requests/$(next().last)) && req().from == uid() && req().to == id;
+      allow delete: if teacher();
+    }
+
+    /* ---------- chats: open only when both said yes ---------- */
+    match /chats/{id} {
+      function mine() { return resource.data.student == uid() || resource.data.alum == uid(); }
+      function keys() { return next().keys().hasOnly(['student', 'studentName', 'studentGrade', 'alum', 'alumName', 'by', 'req', 'status', 'at', 'last', 'lastBy', 'lastAt', 'seenS', 'seenA', 'endedBy']); }
+      allow read: if signedIn() && (teacher() || mine());
+      allow create: if keys() && id == next().student + '_' + next().alum && next().status == 'asked' && next().by == uid() && now(next().at) && site().chats == true
+        && !('last' in next()) && !('endedBy' in next()) && page(next().alum).state == 'ok' && next().alumName == page(next().alum).first + ' ' + page(next().alum).last
+        && ((student() && next().student == uid() && 'chat' in page(next().alum).open && next().studentName == shortName(acct(uid())) && next().studentGrade == acct(uid()).grade)
+          /* an alum can only invite a student who already wrote to them */
+          || (alum() && next().alum == uid() && get(/databases/$(db)/documents/requests/$(next().req)).data.from == next().student && get(/databases/$(db)/documents/requests/$(next().req)).data.to == uid()
+              && next().studentName == get(/databases/$(db)/documents/requests/$(next().req)).data.fromName && next().studentGrade == get(/databases/$(db)/documents/requests/$(next().req)).data.fromGrade));
+      /* the other person says yes, or no */
+      allow update: if signedIn() && active() && mine() && resource.data.status == 'asked' && resource.data.by != uid() && only(['status']) && next().status == 'open' && site().chats == true;
+      allow update: if signedIn() && active() && mine() && resource.data.status == 'asked' && only(['status', 'endedBy']) && next().status == 'no' && next().endedBy == uid();
+      /* either one can leave, and only the one who ended it can ask again */
+      allow update: if signedIn() && mine() && resource.data.status == 'open' && only(['status', 'endedBy']) && next().status == 'left' && next().endedBy == uid();
+      allow update: if signedIn() && active() && mine() && resource.data.status in ['no', 'left'] && resource.data.endedBy == uid() && only(['status', 'by', 'at']) && next().status == 'asked' && next().by == uid() && now(next().at) && site().chats == true;
+      allow update: if signedIn() && active() && mine() && resource.data.status == 'open' && only(['last', 'lastBy', 'lastAt', 'seenS', 'seenA']) && next().lastBy == uid() && now(next().lastAt) && text(next().last, 1, 500) && clean(next().last)
+        && (uid() == resource.data.student ? next().get('seenA', null) == resource.data.get('seenA', null) : next().get('seenS', null) == resource.data.get('seenS', null));
+      allow update: if signedIn() && mine() && only([uid() == resource.data.student ? 'seenS' : 'seenA']);
+      allow update: if teacher() && only(['status', 'endedBy']) && (next().status == 'stopped' || (next().status == 'open' && resource.data.status == 'stopped'));
+      allow update: if teacher() && only(['last']) && next().last == '';
+      allow delete: if teacher();
+
+      match /messages/{m} {
+        function chat() { return get(/databases/$(db)/documents/chats/$(id)).data; }
+        allow read: if signedIn() && (teacher() || uid() in [chat().student, chat().alum]);
+        allow create: if signedIn() && active() && uid() in [chat().student, chat().alum] && chat().status == 'open' && site().chats == true
+          && next().keys().hasOnly(['by', 'text', 'at']) && next().by == uid() && now(next().at) && text(next().text, 1, 500) && clean(next().text);
+        /* messages can't be changed or deleted by the people in the chat, so teachers always see what was said */
+        allow update: if teacher() && only(['hidden', 'text']) && next().hidden == true && next().text == '';
+        allow delete: if teacher();
+      }
+    }
+
+    /* ---------- the Q&A board: other people see "A junior asked", only teachers see who ---------- */
+    match /questions/{id} {
+      function asker() { return get(/databases/$(db)/documents/askers/$(id)).data.uid; }
+      allow get: if signedIn() && (teacher() || (resource.data.state == 'ok' && member()) || asker() == uid());
+      allow list: if teacher() || (resource.data.state == 'ok' && member());
+      allow create: if student() && next().keys().hasOnly(['text', 'topic', 'grade', 'state', 'same', 'answers', 'at']) && text(next().text, 10, 280) && clean(next().text) && text(next().topic, 2, 40)
+        && next().grade == acct(uid()).grade && next().same == 0 && next().answers == 0 && now(next().at) && next().state == (site().checkQuestions == true ? 'waiting' : 'ok')
+        && getAfter(/databases/$(db)/documents/askers/$(id)).data.uid == uid();
+      allow update: if student() && resource.data.state == 'ok' && only(['same']) && next().same == resource.data.same + 1
+        && !exists(/databases/$(db)/documents/same/$(id + '_' + uid())) && existsAfter(/databases/$(db)/documents/same/$(id + '_' + uid()));
+      allow update: if alum() && resource.data.state == 'ok' && only(['answers']) && next().answers == resource.data.answers + 1;
+      allow update: if teacher() && only(['state', 'text', 'answers']) && next().state in ['waiting', 'ok', 'no'] && text(next().text, 10, 280);
+      allow delete: if teacher();
+    }
+    match /askers/{id} {
+      allow read: if signedIn() && (resource.data.uid == uid() || teacher());
+      allow create: if student() && next().keys().hasOnly(['uid', 'name', 'at']) && next().uid == uid() && next().name == shortName(acct(uid())) && now(next().at)
+        && !exists(/databases/$(db)/documents/questions/$(id)) && existsAfter(/databases/$(db)/documents/questions/$(id));
+      allow delete: if teacher();
+    }
+    match /same/{id} {
+      allow read: if signedIn() && (resource.data.uid == uid() || teacher());
+      allow create: if student() && id == next().q + '_' + uid() && next().keys().hasOnly(['q', 'uid']) && next().uid == uid();
+      allow delete: if teacher();
+    }
+    match /answers/{id} {
+      allow read: if teacher() || (member() && resource.data.hidden == false);
+      allow create: if alum() && next().keys().hasOnly(['q', 'by', 'name', 'cls', 'text', 'at', 'hidden']) && next().by == uid() && next().name == page(uid()).first + ' ' + page(uid()).last && next().cls == page(uid()).cls
+        && text(next().text, 2, 900) && clean(next().text) && now(next().at) && next().hidden == false && get(/databases/$(db)/documents/questions/$(next().q)).data.state == 'ok';
+      allow update: if teacher() && only(['hidden']) && next().hidden is bool;
+      allow delete: if teacher();
+    }
+
+    /* ---------- opportunities and events ---------- */
+    match /opps/{id} {
+      allow get: if signedIn() && (teacher() || resource.data.by == uid() || (resource.data.state == 'ok' && member()));
+      allow list: if teacher() || (signedIn() && resource.data.by == uid()) || (resource.data.state == 'ok' && member());
+      allow create: if alum() && calls() && next().keys().hasOnly(['by', 'byName', 'type', 'title', 'org', 'when', 'pay', 'grades', 'desc', 'state', 'at']) && next().by == uid() && next().byName == page(uid()).first + ' ' + page(uid()).last
+        && next().type in ['intern', 'shadow', 'job', 'research', 'volunteer'] && text(next().title, 4, 80) && text(next().org, 3, 80) && text(next().when, 2, 60) && next().pay in ['Paid', 'Stipend', 'Unpaid'] && text(next().grades, 3, 40)
+        && text(next().desc, 30, 700) && clean(next().desc) && next().state == 'waiting' && now(next().at);
+      allow update: if alum() && resource.data.by == uid() && only(['state']) && next().state == 'closed';
+      allow update: if teacher() && only(['state']) && next().state in ['waiting', 'ok', 'no', 'closed'];
+      allow delete: if teacher();
+    }
+    match /events/{id} {
+      allow read: if member();
+      allow create, update: if teacher() && next().keys().hasOnly(['title', 'when', 'end', 'place', 'desc', 'speakers']) && text(next().title, 3, 80) && next().when is timestamp && text(next().end, 0, 20) && text(next().place, 2, 80) && text(next().desc, 0, 500) && words(next().speakers, 12, 60);
+      allow delete: if teacher();
+    }
+    match /going/{id} {
+      allow read: if signedIn() && (resource.data.uid == uid() || teacher());
+      allow create: if student() && id == next().event + '_' + uid() && next().keys().hasOnly(['event', 'uid', 'name']) && next().uid == uid() && next().name == shortName(acct(uid())) && exists(/databases/$(db)/documents/events/$(next().event));
+      allow delete: if signedIn() && (resource.data.uid == uid() || teacher());
+    }
+
+    /* ---------- reports and leaving ---------- */
+    match /flags/{id} {
+      allow read: if teacher();
+      allow create: if signedIn() && active() && next().keys().hasOnly(['by', 'byName', 'kind', 'ref', 'why', 'at', 'done']) && next().by == uid() && text(next().byName, 1, 90) && next().kind in ['chat', 'request', 'question', 'answer', 'page', 'other'] && text(next().ref, 0, 200) && text(next().why, 3, 500) && now(next().at) && next().done == false;
+      allow create: if teacher() && next().keys().hasOnly(['by', 'byName', 'kind', 'ref', 'why', 'at', 'done', 'doneBy']) && next().by == uid() && text(next().why, 0, 700) && now(next().at);
+      allow update: if teacher() && only(['done', 'doneBy']) && next().done is bool;
+      allow delete: if teacher();
+    }
+    /* "Delete my account": your page and account go right away, and a teacher erases your requests and chats */
+    match /leaving/{id} {
+      allow read: if signedIn() && (uid() == id || teacher());
+      allow create: if signedIn() && uid() == id && next().keys().hasOnly(['at', 'name', 'email']) && next().email == email() && now(next().at) && text(next().name, 0, 90);
+      allow delete: if signedIn() && (uid() == id || teacher());
+    }
+  }
+}
