@@ -134,9 +134,16 @@ export async function busy(btn, what, fail) {
 }
 
 /* ---------- photos: cropped to a yearbook portrait before they leave the phone ---------- */
+/* read through an <img>, which turns sideways phone photos the right way up. createImageBitmap doesn't on older iPhones */
+const picture = file => new Promise((yes, no) => {
+  const i = new Image(), bad = () => { URL.revokeObjectURL(i.src); no(new Error('not a photo')); };
+  if (file.type.includes('svg')) return bad();
+  i.onload = () => i.width ? yes(i) : bad();
+  i.onerror = bad;
+  i.src = URL.createObjectURL(file);
+});
 export async function portrait(file) {
-  const img = await createImageBitmap(file).catch(() => null);
-  if (!img) throw new Error('not a photo');
+  const img = await picture(file);
   const cut = (w, h, q) => {
     const c = Object.assign(document.createElement('canvas'), {width: w, height: h}), k = Math.max(w / img.width, h / img.height), g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
@@ -146,5 +153,6 @@ export async function portrait(file) {
   let q = .82, photo = cut(480, 600, q), thumb = cut(104, 130, .72), t = .72;
   while (photo.length > 88000 && q > .3) photo = cut(480, 600, q -= .08);
   while (thumb.length > 6800 && t > .3) thumb = cut(104, 130, t -= .08);
+  URL.revokeObjectURL(img.src);
   return {photo, thumb};
 }
