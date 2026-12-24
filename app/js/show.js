@@ -84,6 +84,7 @@ async function tap(i, sel, me, after = 500) {
   await wait(calm ? 0 : 140);
   el.click();
   await wait(260); g.classList.remove('down');
+  if (after > 1000) { await wait(240); g.classList.remove('on'); after -= 240; } /* so it isn't sitting on what just appeared */
   await wait(after);
 }
 async function type(i, sel, text, me) {
@@ -116,7 +117,7 @@ async function play() {
     await t(M, `[data-do=accept][data-id="${CHAT}"]`, 900);
     await t(J, `#i-chats [data-chat="${CHAT}"]`, 800);
     await w(J, '#ch-in', 'Thank you! Can I text you? 617-555-0142');
-    await t(J, '#v-chat .send', 1900);
+    await t(J, '#v-chat .send', 3200);
     await w(J, '#ch-in', 'Thank you! What did you write your essay about?');
     await t(J, '#v-chat .send', 700);
     await w(M, '#ch-in', 'The time our DECA pitch fell apart on stage.');
