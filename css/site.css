@@ -270,8 +270,8 @@ html.noanim *,html.noanim *::before,html.noanim *::after,html.calm *,html.calm *
 .lfoot p{max-width:84ch;margin-top:12px}
 .lfoot a{color:inherit}
 .foot-links{display:flex;flex-wrap:wrap;gap:0 22px;margin:14px 0 6px}
-.foot-links button{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-weight:600;font-size:1rem}
-.foot-links button:active{opacity:.6}
+.foot-links button,.foot-links a{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);font-weight:600;font-size:1rem;text-decoration:none}
+.foot-links button:active,.foot-links a:active{opacity:.6}
 
 /* ---------- app shell ---------- */
 .app{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
