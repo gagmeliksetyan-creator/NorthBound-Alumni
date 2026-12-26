@@ -1,7 +1,7 @@
 /* What every tab looks like. Each view has a shell that's drawn once, and parts that are redrawn when something changes. */
 import {sounds, care, NOTICED} from './care.js';
 import {CLUBS, FIELD, FIELDS, OPEN, kindsOn, TOPICS, YEAR, OTYPE, CAPS, NOTIFY, TOO} from './lists.js';
-import {find} from './find.js';
+import {find, fits} from './find.js';
 import {esc, icon, face, kidFace, yr, chip, seg, count, and, lower, norm, ago, said, soon, clock, callTime, callWhen, dayGap, cap, longest, DAY} from './ui.js';
 
 /* ---------- finding things ---------- */
@@ -30,10 +30,16 @@ const kindOf = r => r.type === 'opp' ? r.oppTitle : OPEN[r.type].label;
 const STEP = {sent: 1, seen: 2, time: 2, replied: 3, booked: 3};
 const SAYS = {sent: 'Sent', seen: 'Seen', time: 'Time offered', replied: 'Replied', booked: 'Call booked', no: 'Not this time', canceled: 'Taken back', closed: 'Closed'};
 
+/* who else could answer: people whose page covers the same topic, then the same kind of work. Never someone you already asked. */
+const others = (D, r) => {
+  const to = alumOf(D, r.to), asked = D.requests.map(x => x.to), on = fits(D.alumni, r.topic || ''), fit = a => (on.get(a.id) || 0) * 2 + (a.field === to?.field ? 2 : 0);
+  return D.alumni.filter(a => !asked.includes(a.id) && a.state !== 'paused' && a.open.some(o => o !== 'chat') && fit(a)).sort((x, y) => fit(y) + shared(D, y).length - fit(x) - shared(D, x).length || y.cls - x.cls).slice(0, 2);
+};
 /* a request, the way the student who sent it sees it */
 function myRequest(D, r) {
   const a = alumOf(D, r.to), F = esc(r.toName.split(' ')[0]), n = STEP[r.status], thanked = D.thanks.some(t => t.to === r.to);
   const open = ['sent', 'seen', 'time'].includes(r.status), answered = r.reply || ['time', 'booked'].includes(r.status);
+  const stuck = r.status === 'no' ? `${F} can't take this one.` : ['sent', 'seen'].includes(r.status) && Date.now() - r.at > 4 * DAY ? 'No answer yet. People get busy.' : '', also = stuck && r.type !== 'opp' ? others(D, r) : [];
   return `<article class="req">
     <div class="req-head"><button type="button" class="req-who" ${a ? `data-alum="${esc(r.to)}"` : 'disabled'}>${face(a || {first: r.toName, last: r.toName.split(' ')[1]}, 'sm')}<span><b>${esc(r.toName)}</b><span class="muted">${esc(kindOf(r))}, sent ${ago(r.at)}</span></span></button><span class="st">${SAYS[r.status]}</span></div>
     ${r.topic ? `<p class="req-topic">${esc(r.topic)}</p>` : ''}<p class="req-msg">${esc(r.msg)}</p>
@@ -41,7 +47,7 @@ function myRequest(D, r) {
     ${r.status === 'time' ? `<div class="booked"><b>${F} can talk ${esc(callWhen(r.callAt))}</b>A teacher is setting up the video link. It shows up right here.</div>` : ''}
     ${r.status === 'booked' ? `<div class="booked"><b>${esc(callTime(r.callAt))}</b>15 minutes on Google Meet, set up by a teacher.<div class="btns"><a class="btn dark" href="${esc(r.link)}" target="_blank" rel="noopener">${icon('video')}Join the call</a></div></div>` : ''}
     ${r.reply ? `<div class="reply"><p class="reply-who">${F} replied</p><p>${esc(r.reply)}</p><div class="btns">${a ? `<button type="button" class="thx" data-do="thank" data-id="${esc(r.to)}" aria-pressed="${thanked}"${thanked ? ' disabled' : ''}>${icon('heart')}${thanked ? 'Thanked' : 'Thank ' + F}</button>` : ''}${a?.open.includes('chat') && !D.chats.some(c => c.alum === r.to && chatLive(c)) ? `<button type="button" class="thx" data-do="invite" data-id="${esc(r.to)}">${icon('chat2')}Ask to chat</button>` : ''}</div></div>` : ''}
-    ${r.status === 'no' ? `<p class="wait">${F} can't take this one. Try someone else, or ask on the Q&amp;A board.</p>` : ''}
+    ${stuck ? `<p class="wait">${stuck} ${also.length ? 'Ask someone else too:' : 'Try someone else, or ask on the Q&amp;A board.'}</p>${also.length ? `<div class="also">${also.map(o => `<button type="button" class="req-who" data-alum="${esc(o.id)}">${face(o, 'sm')}<span><b>${esc(o.first)} ${esc(o.last)}</b><span class="muted">${esc(o.now)}</span></span></button>`).join('')}</div>` : ''}` : ''}
     ${r.status === 'closed' ? '<p class="wait">A teacher closed this request. Ask them if you want to know why.</p>' : ''}
     ${open || answered ? `<div class="btns quiet">${open ? `<button type="button" class="link" data-do="takeBack" data-id="${esc(r.id)}">Take it back</button>` : ''}${answered ? `<button type="button" class="link low" data-do="report" data-kind="request" data-ref="${esc(r.id)}">Report</button>` : ''}</div>` : ''}
   </article>`;

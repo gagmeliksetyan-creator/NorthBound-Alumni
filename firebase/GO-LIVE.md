@@ -30,7 +30,7 @@ Real students are under 18, so get these answers in writing before you make a si
 
    These values aren't secret. The rules are what protect everything. Commit to `main`, and the page is live a minute or two later.
 
-7. **Send the emails.** Without this, alumni only find out about a question when they open Northbound, and teachers only find out about a report or a worrying message when they do.
+7. **Send the emails.** Without this, alumni only find out about a question when they open Northbound, and teachers only find out about a report or a worrying message when they do. It also sends an alum one reminder when a question has waited four days.
    - Open [script.google.com](https://script.google.com) with the account that owns the project, and make a new project.
    - Paste in `firebase/emails.gs` and put your project ID on the `PROJECT` line.
    - In the script's settings, tick "Show appsscript.json", then paste in `firebase/appsscript.json`.

@@ -12,9 +12,11 @@ function start() {
   stop();
   const now = new Date().toISOString();
   ['requests', 'chats', 'pages', 'flags'].forEach(k => PropertiesService.getScriptProperties().setProperty(k, now));
+  PropertiesService.getScriptProperties().setProperty('slow', String(Date.now()));
   ScriptApp.newTrigger('news').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('weekly').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
   ScriptApp.newTrigger('teachers').timeBased().everyDays(1).atHour(7).create();
+  ScriptApp.newTrigger('slow').timeBased().everyDays(1).atHour(16).create();
 }
 /* Run this to stop every email */
 function stop() { ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t)); }
@@ -65,6 +67,19 @@ function weekly() {
   Object.keys(n).forEach(id => {
     const u = one('users/' + id), one1 = n[id] === 1;
     if (u && !u.off && u.notify === 'weekly') mail(u.email, one1 ? 'A question is waiting on Northbound' : n[id] + ' questions are waiting on Northbound', `Hi ${u.first},\n\n${one1 ? 'One student is' : n[id] + ' students are'} waiting for an answer from you.\n\n${LINK}`);
+  });
+}
+
+/* ---------- one reminder, four days later, to alumni who hear about every request. Never a second one about the same question. ---------- */
+function slow() {
+  if (MailApp.getRemainingDailyQuota() < 20) return;
+  const DAY = 864e5, props = PropertiesService.getScriptProperties(), now = Date.now(), last = Number(props.getProperty('slow')) || now - DAY, n = {};
+  same('requests', 'status', 'sent').concat(same('requests', 'status', 'seen')).forEach(r => { const due = new Date(r.data.at).getTime() + 4 * DAY; if (due > last && due <= now) n[r.data.to] = (n[r.data.to] || 0) + 1; });
+  props.setProperty('slow', String(now));
+  Object.keys(n).forEach(id => {
+    const u = one('users/' + id), page = one('alumni/' + id), one1 = n[id] === 1;
+    if (!u || u.off || u.notify !== 'each' || !page || page.state === 'paused') return;
+    mail(u.email, one1 ? 'A question is still waiting on Northbound' : n[id] + ' questions are still waiting on Northbound', `Hi ${u.first},\n\n${one1 ? 'A student at Newton North asked you something four days ago and is still waiting.' : n[id] + ' questions from Newton North have been waiting for you for four days.'} Two or three sentences is plenty.\n\n${LINK}\n\nCan't do it? Tap "Not this time" and they'll find someone else. We won't remind you about ${one1 ? 'this one' : 'these'} again.`);
   });
 }
 

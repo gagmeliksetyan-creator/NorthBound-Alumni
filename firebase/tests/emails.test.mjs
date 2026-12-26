@@ -29,7 +29,7 @@ const world = {
   }}
 };
 vm.createContext(world);
-vm.runInContext(readFileSync(process.argv[2] || new URL('../emails.gs', import.meta.url), 'utf8').replace("'your-firebase-project-id'", `'${PID}'`) + '\n;globalThis.G = {start, stop, news, weekly, teachers};', world);
+vm.runInContext(readFileSync(process.argv[2] || new URL('../emails.gs', import.meta.url), 'utf8').replace("'your-firebase-project-id'", `'${PID}'`) + '\n;globalThis.G = {start, stop, news, weekly, teachers, slow};', world);
 const G = world.G, take = () => sent.splice(0);
 
 /* people */
@@ -40,7 +40,7 @@ const ask = (id, to, at = new Date(), more = {}) => put('requests/' + id, {from:
 await ask('old', 'maya', new Date(Date.now() - 864e5));
 
 G.start(); G.start();
-ok('three timers, even when started twice', triggers.length === 3 && triggers.map(t => t.fn).join() === 'news,weekly,teachers');
+ok('four timers, even when started twice', triggers.length === 4 && triggers.map(t => t.fn).join() === 'news,weekly,teachers,slow');
 G.news(); ok('nothing about yesterday', take().length === 0);
 
 await new Promise(r => setTimeout(r, 20));
@@ -86,6 +86,16 @@ day = 3; quota = 100;
 /* once a week */
 await ask('r8', 'daniel', new Date(), {status: 'seen'}); await ask('r9', 'daniel', new Date(), {status: 'replied'});
 G.weekly(); m = take(); ok('once a week, only what still waits', m.length === 1 && m[0].to === 'daniel@home.example' && /^2 questions/.test(m[0].subject));
+
+/* one reminder, four days later */
+const back = d => new Date(Date.now() - d * 864e5), pass = d => { props.slow = String(Number(props.slow) - d * 864e5); };
+await put('alumni/priya', {first: 'Priya', state: 'ok', live: true}); await user('zoe', 'Zoe', 'each'); await put('alumni/zoe', {first: 'Zoe', state: 'paused', live: true});
+G.slow(); ok('no reminder for something new', take().length === 0);
+pass(1); await ask('s1', 'maya', back(4.2)); await ask('s2', 'maya', back(4.5), {status: 'seen'}); await ask('s3', 'maya', back(4.3), {status: 'replied'}); await ask('s4', 'daniel', back(4.2)); await ask('s5', 'priya', back(4.2)); await ask('s6', 'omar', back(4.2)); await ask('s7', 'zoe', back(4.2)); await ask('s8', 'maya', back(2)); await ask('s9', 'maya', back(9));
+G.slow(); m = take(); ok('one reminder about the two that are four days old, and only for people who want every email', m.length === 1 && m[0].to === 'maya@home.example' && m[0].subject === '2 questions are still waiting on Northbound');
+ok('no name or words in the reminder', !/Jordan|major/.test(JSON.stringify(m))); console.log(m[0]?.body + '\n---');
+G.slow(); ok('never a second reminder', take().length === 0);
+await ask('s1', 'maya', back(4.2), {status: 'replied'}); await ask('s2', 'maya', back(4.5), {status: 'no'}); pass(3); await ask('s8', 'maya', back(4.1)); quota = 5; G.slow(); ok('waits when nearly out of emails', take().length === 0); quota = 100; G.slow(); m = take(); ok('and still sends it later', m.length === 1 && m[0].subject === 'A question is still waiting on Northbound');
 
 /* teachers */
 G.teachers(); ok('no email when nothing waits', take().length === 0);

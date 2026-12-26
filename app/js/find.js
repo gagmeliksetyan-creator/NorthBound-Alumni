@@ -32,6 +32,13 @@ const has = (a, t, short) => {
   const one = t.length > 4 ? t.replace(/s$/, '') : t, look = [t, one, ...also(one)], w = norm(says(a)).split(' ');
   return w.some(x => look.some(l => x.startsWith(l)) || near(one, x)) || (short && t.length > 1 && letters(a).some(l => l.includes(t)));
 };
+/* how well people's topics and jobs fit a question's topic. Loose words, and words lots of them use, don't count. */
+const LOOSE = new Set('major majors college colleges work working thinking year years first big small state starting regular your while family paid balancing classes building jobs job train'.split(' '));
+export function fits(all, topic) {
+  const score = new Map(), list = all.map(a => ({...a, note: '', clubs: [], path: []}));
+  typed(topic).filter(w => w.length > 2 && !LOOSE.has(w)).forEach(w => { const l = list.filter(a => has(a, w)); if (l.length <= Math.max(3, list.length / 4)) l.forEach(a => score.set(a.id, (score.get(a.id) || 0) + 1)); });
+  return score;
+}
 /* everyone who matches every word. Initials only count when nothing else turns up. */
 export function find(list, q) {
   const t = typed(q); if (!t.length) return list;

@@ -65,6 +65,8 @@ a.btn{color:var(--btn-ink);text-decoration:none}
 .block .req-list{margin-top:14px}
 .req-list>.wait{margin-top:0}
 .req .btns:not(.quiet){margin-top:16px}
+.group a.set{color:inherit;text-decoration:none}
+.also{display:grid;gap:14px;margin:12px 0 4px}
 .w-list{display:grid}
 .pend{display:grid;gap:12px;margin-top:14px}
 .ok-box{display:grid;gap:16px;justify-items:start;padding:8px 0 4px}
