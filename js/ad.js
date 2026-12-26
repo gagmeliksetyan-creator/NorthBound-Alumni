@@ -39,7 +39,8 @@ window.Ad = (() => {
     ready = heard = false;
     v.volume = 1;
     v.poster = film + '.jpg';
-    v.src = film + '.mp4';
+    /* phones get a copy half the size. On a phone screen the two look the same */
+    v.src = film + (film.endsWith('tall') && innerWidth < 600 ? '-720' : '') + '.mp4';
     around(AROUND[0]);
     root.classList.add('ad-on');
     if (!asked && (calm() || navigator.connection?.saveData)) return face('still');
