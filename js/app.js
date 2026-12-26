@@ -1802,7 +1802,7 @@ function bind() {
     const id = $('#v-chat').dataset.id, c = S.chats.find(x => x.id === id), a = c && byId(c.with);
     if (m.id === 'ch-more') { menu.hidden = !menu.hidden; m.setAttribute('aria-expanded', String(!menu.hidden)); return; }
     menu.hidden = true;
-    if (m.id === 'ch-report') { S.flags[id] = true; save(); toast('Reported. A teacher will look at this chat.'); }
+    if (m.id === 'ch-report') { S.flags[id] = true; save(); toast('Reported. In the real version, a teacher looks at this chat.'); }
     if (m.id === 'ch-leave' && c) confirmDlg('Leave this chat?', `You and ${a.first} won't be able to message here anymore. Requests still work.`, 'Leave chat', () => { c.status = 'left'; save(); refreshChatSlots(); go('requests', {dir: -1}); toast('You left the chat'); });
   });
   on('#cd-panel', 'change', e => { if (e.target.id === 'cd-agree') $('#cd-send').disabled = !e.target.checked; });
