@@ -66,7 +66,7 @@ Google gives you [50,000 reads and 20,000 writes a day](https://firebase.google.
 
 Tested on Google's own test versions of sign-in and the database, running on one computer:
 
-- 806 checks of the rules, most of them attempts to break in (`firebase/tests/rules.test.mjs`).
+- 810 checks of the rules, most of them attempts to break in (`firebase/tests/rules.test.mjs`).
 - A student, an alum and a teacher going through every screen at the same time, starting from nothing.
 - The email script, with the real database test server and a stand-in for sending.
 - 118 sentences for the check on worrying messages (`firebase/tests/care.test.mjs`). It's a list of phrases, so it will miss some, and it will stop at some harmless ones.

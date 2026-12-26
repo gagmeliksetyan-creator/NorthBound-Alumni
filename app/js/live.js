@@ -20,6 +20,8 @@ export function open(config, school, test) {
     /* the test servers take a made-up Google account instead of a real one */
     signIn: p => test && p ? signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({sub: p.uid, email: p.email, name: p.name, email_verified: true}))) : signInWithPopup(auth, provider),
     signOut: () => signOut(auth),
+    /* Google wants a fresh sign-in before it deletes an account. Asking right at the tap keeps phones from blocking the window, and nothing is gone yet if somebody closes it. */
+    async prove() { if (Date.now() - Date.parse(auth.currentUser.metadata.lastSignInTime) > 240000) await reauthenticateWithPopup(auth.currentUser, provider); },
     async closeAccount() {
       try { await deleteUser(auth.currentUser); } catch (e) { if (e.code !== 'auth/requires-recent-login') throw e; await reauthenticateWithPopup(auth.currentUser, provider); await deleteUser(auth.currentUser); }
     },

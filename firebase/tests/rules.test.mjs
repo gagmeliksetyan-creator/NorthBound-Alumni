@@ -330,8 +330,8 @@ await yes('student: read the settings', get(jordan, 'site/settings'));
 /* accounts */
 const nu = as('nu', 'nu' + SCHOOL), nuKid = (o = {}) => ({...kid('Nu', 'X'), ...o}), nuold = as('nuold', 'nuold@home.example');
 await each('new student', o => set(nu, 'users/nu', nuKid(o)), {'joined yesterday': {at: OLD}, 'no first name': {first: ''}, 'a first name that is too long': {first: x(41)}, 'a last name that is too long': {last: x(41)}, 'a last name that is a number': {last: 5}, 'already paused': {off: true}, "someone else's email": {email: 'jordan' + SCHOOL}, 'too many clubs': {clubs: Array(21).fill('a')}, 'clubs with an essay in them': {clubs: [x(801)]}, 'clubs that are not a list': {clubs: 'Soccer'},
-  'too many career ideas': {fields: Array(13).fill('a')}, 'too many colleges': {colleges: Array(13).fill('a')}, 'emails every minute': {notify: 'always'}, 'a long proof': {proof: x(121)}, 'a first name that is a list': {first: ['Nu']}, 'grade 13': {grade: 13}, 'a grade in words': {grade: '11'}, 'a teacher note': {why: 'ok'}, 'no such role': {role: 'admin'}});
-await yes('new student: everything filled in right', set(nu, 'users/nu', nuKid({notify: 'none', colleges: ['Boston College']})));
+  'too many career ideas': {fields: Array(13).fill('a')}, 'a college list, which the app never asks for': {colleges: ['Boston College']}, 'emails every minute': {notify: 'always'}, 'a long proof': {proof: x(121)}, 'a first name that is a list': {first: ['Nu']}, 'grade 13': {grade: 13}, 'a grade in words': {grade: '11'}, 'a teacher note': {why: 'ok'}, 'no such role': {role: 'admin'}});
+await yes('new student: everything filled in right', set(nu, 'users/nu', nuKid({notify: 'none'})));
 await no('new account under a different id', set(jordan, 'users/spare', kid('Jordan', 'Lee')));
 await no('change an old account with your email but not your id', upd(jordan, 'users/twin', {grade: 12}));
 await no('email never confirmed: change your account', upd(fake, 'users/fake', {grade: 12}));

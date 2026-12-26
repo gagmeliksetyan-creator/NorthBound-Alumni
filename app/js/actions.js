@@ -26,20 +26,22 @@ export function actions(db, st) {
     /* ---------- accounts ---------- */
     async saveStudent(p) {
       const {user, acct} = st(), v = {first: p.first.trim(), last: p.last.trim(), grade: +p.grade, clubs: p.clubs, fields: p.fields};
+      clean(v.first); clean(v.last);
       if (acct) return change('users/' + user.uid, v);
-      await db.commit([['add', 'users/' + user.uid, {role: 'student', ...v, email: user.email, google: user.name, at: NOW, off: false}]]);
+      await db.commit([['add', 'users/' + user.uid, {role: 'student', ...v, email: user.email, google: user.name, at: NOW, off: false}], ['remove', 'leaving/' + user.uid]]);
     },
     async join(page, {proof = '', notify = 'each', photo = ''}) {
       const {user, acct} = st(), id = user.uid;
       page = pick(page, PAGE);
       cleanPage(page);
       if (acct) await db.commit([['change', 'users/' + id, {first: page.first, last: page.last, proof, notify}], ['change', 'alumni/' + id, {...page, state: 'waiting'}]]);
-      else await db.commit([['add', 'users/' + id, {role: 'alum', first: page.first, last: page.last, email: user.email, google: user.name, notify, proof, at: NOW, off: false}], ['add', 'alumni/' + id, {...page, state: 'waiting', live: false, thanks: 0, at: NOW}]]);
+      else await db.commit([['add', 'users/' + id, {role: 'alum', first: page.first, last: page.last, email: user.email, google: user.name, notify, proof, at: NOW, off: false}], ['add', 'alumni/' + id, {...page, state: 'waiting', live: false, thanks: 0, at: NOW}], ['remove', 'leaving/' + id]]);
       if (photo) await db.commit([['set', 'photos/' + id, {src: photo}]]);
     },
     notify: v => change('users/' + me(), {notify: v}),
     /* your page and account go right away. Requests and chats stay until a teacher erases them. */
     async leave() {
+      await db.prove?.();
       const {acct, role} = st(), id = me(), ops = [['set', 'leaving/' + id, {at: NOW, name: acct ? name() : '', email: st().user.email}]];
       if (acct && !acct.off) ops.push(['remove', 'users/' + id]);
       if (role === 'alum') ops.push(['remove', 'alumni/' + id], ['remove', 'photos/' + id], ['remove', 'edits/' + id]);

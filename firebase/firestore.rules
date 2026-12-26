@@ -51,12 +51,12 @@ service cloud.firestore {
     /* ---------- accounts: private to you and teachers ---------- */
     match /users/{id} {
       /* what you write about yourself. A teacher's note, and who checked your page, are only theirs to write. */
-      function mine() { return ['role', 'first', 'last', 'grade', 'clubs', 'fields', 'colleges', 'email', 'google', 'at', 'off', 'notify', 'proof']; }
+      function mine() { return ['role', 'first', 'last', 'grade', 'clubs', 'fields', 'email', 'google', 'at', 'off', 'notify', 'proof']; }
       function good() {
         /* the name on their Google account, so a teacher can compare it with what they typed */
         return next().google == request.auth.token.get('name', '') && text(next().get('proof', ''), 0, 120)
-          && text(next().first, 1, 40) && text(next().last, 0, 40) && next().off == false && next().email == email()
-          && words(next().get('clubs', []), 20, 40) && words(next().get('fields', []), 12, 20) && words(next().get('colleges', []), 12, 60)
+          && text(next().first, 1, 40) && text(next().last, 0, 40) && clean(next().first + ' .... ' + next().last) && next().off == false && next().email == email()
+          && words(next().get('clubs', []), 20, 40) && words(next().get('fields', []), 12, 20)
           && next().get('notify', 'each') in ['each', 'weekly', 'none']
           && ((next().role == 'student' && schoolAccount() && next().grade in [9, 10, 11, 12]) || (next().role == 'alum' && !schoolAccount()));
       }
@@ -280,7 +280,7 @@ service cloud.firestore {
     /* "Delete my account": your page and account go right away, and a teacher erases your requests and chats */
     match /leaving/{id} {
       allow read: if signedIn() && (uid() == id || teacher());
-      allow create: if signedIn() && uid() == id && next().keys().hasOnly(['at', 'name', 'email']) && next().email == email() && now(next().at) && text(next().name, 0, 90);
+      allow create, update: if signedIn() && uid() == id && next().keys().hasOnly(['at', 'name', 'email']) && next().email == email() && now(next().at) && text(next().name, 0, 90);
       allow delete: if signedIn() && (uid() == id || teacher());
     }
   }
