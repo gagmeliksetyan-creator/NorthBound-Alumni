@@ -26,7 +26,7 @@
 </head>
 <body>
 
-<div class="prac" id="prac" hidden><span><i>Practice version. Everyone here is made up. You're</i><em>Practice as</em> <b id="prac-who"></b></span><button type="button" data-do="switchPerson">Switch</button><button type="button" data-do="startOver">Start over</button></div>
+<aside class="prac" id="prac" aria-label="Practice version" hidden><span><i>Practice version. Everyone here is made up. You're</i><em>Practice as</em> <b id="prac-who"></b></span><button type="button" data-do="switchPerson">Switch</button><button type="button" data-do="startOver">Start over</button></aside>
 
 <section class="screen load on" id="s-load" aria-label="Loading"><span class="logo"><img class="mk" src="../img/logo.webp" width="94" height="72" alt="Northbound"></span></section>
 
@@ -48,11 +48,11 @@
   <div class="scroll-y"><div class="note-in" id="note"></div></div>
 </section>
 
-<section class="screen app" id="s-app" aria-label="Northbound">
+<div class="screen app" id="s-app">
   <header class="tnav-bar"><div class="tnav-in"><span class="logo"><img class="mk" src="../img/logo.webp" width="47" height="36" alt="">Northbound</span><nav class="tnav" id="tnav" aria-label="Main"></nav><div class="tnav-r"><button class="btn text" type="button" id="me-btn" data-go="you">You</button></div></div></header>
   <main class="stage" id="stage"></main>
   <nav class="tabs" id="tabs" aria-label="Main"></nav>
-</section>
+</div>
 
 <dialog class="dlg" id="sheet" aria-labelledby="sheet-t"><div class="scrim"></div><div class="panel"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

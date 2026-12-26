@@ -124,7 +124,7 @@ export const VIEWS = {
       parts: D => {
         const all = D.alumni, same = ranked(D, all).slice(0, 8), n = places(D).length;
         return {hi: 'Hey ' + esc(D.acct.first), 'hh-cap': all.length ? `${count(all.length, 'Tiger')} in ${count(n, 'place')} so far` : 'The first alumni are on their way',
-          'h-rail': all.length ? `<div class="rail" tabindex="0" aria-label="Alumni">${same.map(a => card(D, a)).join('')}</div>` : '<p class="wait">Nobody here yet. A teacher is checking the first pages.</p>',
+          'h-rail': all.length ? `<div class="rail" tabindex="0" role="group" aria-label="Alumni">${same.map(a => card(D, a)).join('')}</div>` : '<p class="wait">Nobody here yet. A teacher is checking the first pages.</p>',
           'h-evs': `<div class="evs">${coming(D).slice(0, 3).map(e => eventCard(D, e)).join('')}</div>`, '#b-h-evs': coming(D).length > 0,
           'h-opps': `<div class="opps-home">${[...D.opps].sort((a, b) => b.at - a.at).slice(0, 6).map(o => oppCard(D, o)).join('')}</div>`, '#b-h-opps': D.site.calls && D.opps.length > 0,
           'h-new': `<div class="list">${ranked(D, all.filter(a => a.status === 'college')).slice(0, 6).map(a => row(D, a)).join('')}</div>`, '#b-h-new': all.some(a => a.status === 'college')};

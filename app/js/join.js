@@ -37,7 +37,7 @@ export function joinForm(root, o) {
       ${o.live ? '' : `<div class="field"><label for="j-proof">A teacher or coach who'd remember you</label><input id="j-proof" maxlength="120" placeholder="e.g. my homeroom teacher, my soccer coach" value="${esc(j.proof)}"><p class="hint">Only teachers see this. It helps them check you went to North. You're signed in as ${esc(o.email)}.</p></div>`}
     </fieldset>
     <fieldset class="jstep" data-step="1" hidden><legend><h1>What do you do now?</h1></legend><p class="lede">Students search by college, job and field.</p>
-      <div class="field"><span class="lab">Right now I'm</span><div class="chips">${Object.entries(STATUS).map(([v, l]) => chip('data-jstatus', v, l, j.status === v, false)).join('')}</div></div>
+      <div class="field"><span class="lab">Right now I'm</span><div class="chips" role="group" aria-label="Right now I'm">${Object.entries(STATUS).map(([v, l]) => chip('data-jstatus', v, l, j.status === v, false)).join('')}</div></div>
       <div class="field"><label for="j-where"></label><input id="j-where" maxlength="80" list="j-names" value="${esc(j.where)}"><p class="err" hidden></p></div>
       <div class="field"><label for="j-what"></label><input id="j-what" maxlength="90" value="${esc(j.what)}"></div>
       <div class="field"><label for="j-field">Closest field</label><select id="j-field"><option value="">Pick one</option>${sel(FIELDS, j.field)}</select><p class="err" hidden></p></div>
@@ -45,14 +45,14 @@ export function joinForm(root, o) {
       <datalist id="j-names">${(window.FeltWall?.names || []).filter(n => !/^(Newton North|Union|Army)/.test(n)).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
     </fieldset>
     <fieldset class="jstep" data-step="2" hidden><legend><h1>Back at North</h1></legend><p class="lede">Students love finding someone who did what they do.</p>
-      <div class="field"><span class="lab">Sports and clubs</span><div class="chips">${CLUBS.map(c => chip('data-jclub', c, c, j.clubs.includes(c))).join('')}</div></div>
+      <div class="field"><span class="lab">Sports and clubs</span><div class="chips" role="group" aria-label="Sports and clubs">${CLUBS.map(c => chip('data-jclub', c, c, j.clubs.includes(c))).join('')}</div></div>
       <div class="field"><label for="j-tag">Ask me about</label><div class="chips" id="j-tags"></div><div class="tagin"><input id="j-tag" placeholder="e.g. Picking a major" enterkeyhint="done" maxlength="40"><button type="button" class="btn ghost" data-j="tag">Add</button></div><p class="hint">Up to five. Tap a suggestion to add it.</p><p class="err" hidden></p><div class="chips sugg" id="j-sugg"></div></div>
     </fieldset>
     <fieldset class="jstep" data-step="3" hidden><legend><h1>How can you help?</h1></legend><p class="lede">You choose what you're up for. You can change it anytime.</p>
-      <div class="field" id="j-open"><span class="lab">I'm open to</span><div class="opts">${kinds.map(k => opt('j-o-' + k, k, [OPEN[k].join, OPEN[k].jdesc], j.open.includes(k), 'checkbox')).join('')}</div>${o.site.calls ? '' : '<p class="hint">Calls and visits are off right now.</p>'}<p class="err" hidden></p></div>
-      <div class="field"><span class="lab">Monthly requests</span><div class="chips">${CAPS.map(([v, l]) => chip('data-jcap', v, l, +j.cap === v, false)).join('')}</div></div>
-      <div class="field"><span class="lab">I usually reply</span><div class="chips">${REPLY.map(l => chip('data-jreply', l, l, j.reply === l, false)).join('')}</div></div>
-      ${o.live ? '' : `<div class="field"><span class="lab">Email me</span><div class="chips">${NOTIFY.map(([v, l]) => chip('data-jnotify', v, l, j.notify === v, false)).join('')}</div></div>`}
+      <div class="field" id="j-open"><span class="lab">I'm open to</span><div class="opts" role="group" aria-label="I'm open to">${kinds.map(k => opt('j-o-' + k, k, [OPEN[k].join, OPEN[k].jdesc], j.open.includes(k), 'checkbox')).join('')}</div>${o.site.calls ? '' : '<p class="hint">Calls and visits are off right now.</p>'}<p class="err" hidden></p></div>
+      <div class="field"><span class="lab">Monthly requests</span><div class="chips" role="group" aria-label="Monthly requests">${CAPS.map(([v, l]) => chip('data-jcap', v, l, +j.cap === v, false)).join('')}</div></div>
+      <div class="field"><span class="lab">I usually reply</span><div class="chips" role="group" aria-label="I usually reply">${REPLY.map(l => chip('data-jreply', l, l, j.reply === l, false)).join('')}</div></div>
+      ${o.live ? '' : `<div class="field"><span class="lab">Email me</span><div class="chips" role="group" aria-label="Email me">${NOTIFY.map(([v, l]) => chip('data-jnotify', v, l, j.notify === v, false)).join('')}</div></div>`}
       <div class="field"><label for="j-note">Your note <span class="muted">(optional)</span></label><textarea id="j-note" rows="3" maxlength="220" placeholder="Something you wish you'd known in high school">${esc(j.note)}</textarea><p class="hint" id="j-note-n"></p><p class="err" hidden></p></div>
       ${o.editing ? '' : `<div class="field"><label class="agree"><input type="checkbox" id="j-agree"><span>I went to Newton North, I'll be kind, and I'll only talk to students on Northbound, where teachers can read it.</span></label><p class="err" hidden></p></div>`}
       <p class="err" id="j-err" role="alert" hidden></p>

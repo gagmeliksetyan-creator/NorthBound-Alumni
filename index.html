@@ -183,7 +183,7 @@
 </section>
 
 <!-- App -->
-<section class="screen app" id="s-app">
+<div class="screen app" id="s-app">
   <header class="tnav-bar">
     <div class="tnav-in">
       <span class="logo"><img class="mk" src="img/logo.webp" width="47" height="36" alt="">Northbound</span>
@@ -195,7 +195,7 @@
       </nav>
       <div class="tnav-r">
         <button class="btn text" type="button" data-go="join">Alum sign-up</button>
-        <button class="me-btn" id="me-btn" type="button" data-go="you" data-tab="you" aria-label="Your profile">JL</button>
+        <button class="me-btn" id="me-btn" type="button" data-go="you" data-tab="you" aria-label="JL, your profile">JL</button>
       </div>
     </div>
   </header>
@@ -226,7 +226,7 @@
           <p class="sec-sub" id="rail-sub">They played your sports and were in your clubs.</p>
           <div class="rail-wrap">
             <button class="rail-btn prev" type="button" aria-label="Previous alumni" data-rail="-1"><i data-ic="back"></i></button>
-            <div class="rail" id="rail" tabindex="0" aria-label="Alumni cards, use arrow keys to scroll"></div>
+            <div class="rail" id="rail" tabindex="0" role="group" aria-label="Alumni cards, use arrow keys to scroll"></div>
             <button class="rail-btn next" type="button" aria-label="More alumni" data-rail="1"><i data-ic="next"></i></button>
           </div>
         </section>
@@ -273,6 +273,7 @@
         </div>
         </div>
         <div id="ex-opps" hidden>
+          <h2 class="sr">Opportunities</h2>
           <div class="opps-head"><p id="opp-count" aria-live="polite">7 opportunities</p><button class="btn ghost" type="button" id="opp-post"><i data-ic="plus"></i>Post one</button></div>
           <div class="hscroll" id="otype" role="group" aria-label="Type of opportunity"></div>
           <div class="opps" id="opps"></div>
@@ -345,7 +346,7 @@
     <button type="button" data-go="requests" data-tab="requests"><i data-ic="inbox"></i>Inbox<span class="ndot" aria-label="New messages" hidden></span></button>
     <button type="button" data-go="you" data-tab="you"><i data-ic="user"></i>You</button>
   </nav>
-</section>
+</div>
 
 <!-- Alumni sign-up -->
 <section class="screen join" id="s-join" aria-labelledby="j-h0">

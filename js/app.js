@@ -435,6 +435,7 @@ function renderYou() {
   $('#me-name').textContent = `${S.me.first} ${S.me.last}`;
   $('#me-av').innerHTML = `<b>${esc(initials(S.me))}</b>`;
   $('#me-btn').textContent = initials(S.me);
+  $('#me-btn').setAttribute('aria-label', initials(S.me) + ', your profile');
   $('#me-sub').textContent = `${S.me.grade}th grade, class of ${classOf(S.me.grade)}`;
   const picks = [...S.me.clubs, ...S.me.fields.map(f => FIELD[f]?.label).filter(Boolean)];
   $('#me-chips').innerHTML = picks.length ? esc(picks.join(', ')) : 'Nothing picked yet';
