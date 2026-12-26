@@ -225,7 +225,7 @@ export function profile(D, a, still) {
   const ask = me && !away && kinds.some(o => o !== 'chat') ? `<button type="button" class="btn dark big" data-do="ask" data-id="${esc(a.id)}">Ask ${F}</button>` : '';
   const sim = me ? D.alumni.filter(x => x.id !== a.id).map(x => [x, (x.field === a.field ? 2 : 0) + x.clubs.filter(c => a.clubs.includes(c)).length]).filter(z => z[1]).sort((m, n) => n[1] - m[1] || n[0].cls - m[0].cls).slice(0, 4).map(z => z[0]) : [];
   return `<div class="pbar"><button type="button" class="icon-btn" data-back aria-label="Back">${icon('back')}</button><span class="pbar-title">${F} ${esc(a.last)}</span></div>
-  <header class="p-hero"><div class="wall" data-wall></div><div class="p-hero-in"><span data-hero>${face(a, 'hero')}</span><div class="p-id"><h1 tabindex="-1" style="--n:${longest(a.first + ' ' + a.last)}">${F} ${esc(a.last)} ${yr(a.cls)}</h1><p class="p-now">${esc(a.now)}</p><p class="p-sub">${esc(a.sub)}</p></div><div class="p-hang" data-region></div></div></header>
+  <header class="p-hero"><div class="wall" data-wall></div><div class="p-hero-in"><span data-hero>${face(a, 'hero')}</span><div class="p-id"><h1 tabindex="-1" style="--n:${longest(a.first + ' ' + a.last)}">${F} ${esc(a.last)} ${yr(a.cls)}</h1><p class="p-now">${esc(a.now)}</p>${a.sub ? `<p class="p-sub">${esc(a.sub)}</p>` : ''}</div><div class="p-hang" data-region></div></div></header>
   <div class="wrap"><p class="p-meta"><span>${away ? 'Taking a break right now' : `Usually replies ${esc(a.reply)}`}</span>${a.thanks ? `<span>${count(a.thanks, 'thank-you')}</span>` : ''}</p>
     <div class="p-grid"><div class="p-main">
       ${a.note ? `<section><h2>In ${F}'s words</h2><p class="note">${esc(a.note)}</p></section>` : ''}

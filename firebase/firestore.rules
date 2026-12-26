@@ -92,7 +92,7 @@ service cloud.firestore {
     /* Google gives up on a rule after 1000 small steps, so this looks at each thing once. `matches` also makes sure it's text. */
     function goodPage(d) {
       return d.first.matches('.{1,40}') && d.last.matches('.{1,40}') && d.cls is int && d.cls >= 1950 && d.cls <= request.time.year()
-        && d.status in ['college', 'work', 'trade', 'service', 'gap'] && d.now.matches('.{2,90}') && d.sub.matches('.{0,90}') && d.field.matches('.{2,20}')
+        && d.status in ['college', 'work', 'trade', 'service', 'gap', 'other'] && d.now.matches('.{2,90}') && d.sub.matches('.{0,90}') && d.field.matches('.{2,20}')
         && words(d.clubs, 20, 40) && words(d.ask, 5, 40) && d.note.matches('(?s).{0,220}')
         && d.path is list && d.path.size() <= 4 && stop(d.path, 0) && stop(d.path, 1) && stop(d.path, 2) && stop(d.path, 3)
         && clean([d.first, d.last, d.now, d.sub, d.note, d.clubs.join(' .... '), d.ask.join(' .... '), said(d.path, 0), said(d.path, 1), said(d.path, 2), said(d.path, 3)].join(' .... '))

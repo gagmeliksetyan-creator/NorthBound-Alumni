@@ -81,6 +81,7 @@ await no('student: list everyone, waiting ones too', getDocs(collection(jordan, 
 await yes('student: list approved alumni', getDocs(query(collection(jordan, 'alumni'), where('live', '==', true))));
 await no('waiting alum: see other alumni', getDocs(query(collection(devon, 'alumni'), where('live', '==', true))));
 await yes('waiting alum: fix your page', updateDoc(doc(devon, 'alumni/devon'), {now: 'Physical therapist', cls: 2019}));
+await yes('waiting alum: retired', updateDoc(doc(devon, 'alumni/devon'), {status: 'other', now: 'Retired, nurse for 30 years', sub: ''}));
 await no('phone number in your path', updateDoc(doc(devon, 'alumni/devon'), {path: [{w: '2024', where: 'Clinic', what: 'call 617-555-0142'}]}));
 await no('phone number in a page note', updateDoc(doc(devon, 'alumni/devon'), {note: 'Call me at 617-555-0142'}));
 await yes('teacher: say not yet, and why', (() => { const b = writeBatch(teach); b.update(doc(teach, 'alumni/devon'), {state: 'no', live: false}); b.update(doc(teach, 'users/devon'), {why: 'Which teachers would remember you?', checkedBy: 'teacher' + SCHOOL, checkedAt: now()}); return b.commit(); })());

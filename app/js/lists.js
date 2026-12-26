@@ -13,13 +13,14 @@ export const OPEN = {
 export const OPEN_TO = ['q', 'call', 'club', 'shadow', 'chat'];
 /* While teachers keep calls and visits off, everything happens in writing. */
 export const kindsOn = site => site.calls ? OPEN_TO : ['q', 'chat'];
-export const STATUS = {college: 'In college', work: 'Working', trade: 'In the trades', service: 'Military', gap: 'Gap year'};
+export const STATUS = {college: 'In college', work: 'Working', trade: 'In the trades', service: 'Military', gap: 'Gap year', other: 'Something else'};
 export const WHERE = {
   college: ['College', 'e.g. UMass Amherst', 'Major', 'e.g. Nursing'],
   work: ['Where you work', 'e.g. a hospital, a startup, a school', 'Your role', 'e.g. Software engineer'],
   trade: ['Program or company', 'e.g. Union apprenticeship', 'Trade', 'e.g. Electrical'],
   service: ['Branch or program', 'e.g. Army ROTC', 'Role or focus', 'e.g. Officer candidate'],
-  gap: ['Where you are', 'e.g. Working in Boston', "What you're doing", 'e.g. Saving up for school']
+  gap: ['Where you are', 'e.g. Working in Boston', "What you're doing", 'e.g. Saving up for school'],
+  other: ['What you do now', 'e.g. Retired, or home with two kids', 'What you did before that', 'e.g. Nurse for 30 years']
 };
 export const TIMES = ['Weekday afternoons', 'Weekday evenings', 'Weekends'];
 export const SUGG = ['College applications', 'Picking a major', 'Paying for college', 'Internships', 'Starting a business', 'Moving away from home', 'Your first job', 'Balancing sports and school', 'Being first in your family'];

@@ -1,16 +1,18 @@
 /* The alum sign-up: four short steps, with the page building up on the side. Also used to change a page later. */
 import {FIELDS, CLUBS, OPEN, OPEN_TO, kindsOn, STATUS, WHERE, SUGG, CAPS, NOTIFY, REPLY, notAllowed} from './lists.js';
-import {$, $$, esc, icon, calm, chip, opt, busy, portrait, toast, EASE, LOGO} from './ui.js';
+import {$, $$, esc, icon, calm, chip, opt, lower, busy, portrait, toast, EASE, LOGO} from './ui.js';
 import {pageCard} from './views.js';
 
 const THIS = new Date().getFullYear();
-const WAS = /^(college|work|trade|service|gap)$/;
+/* a class graduates in June, so before that the newest one is last year's */
+const LAST = new Date().getMonth() >= 5 ? THIS : THIS - 1;
+const WAS = /^(college|work|trade|service|gap|other)$/;
 /* a saved page back into answers */
 export function fromPage(p, acct) {
   const last = p.path[p.path.length - 1] || {}, mid = p.path.length > 2 ? p.path[p.path.length - 2] : null;
   return {first: p.first, last: p.last, year: String(p.cls), status: p.status, where: last.where || '', what: last.what || '', before: mid?.where || '', beforeWhat: mid?.what || '', field: p.field, clubs: [...p.clubs], tags: [...p.ask], open: [...p.open], cap: p.cap, reply: p.reply, note: p.note, thumb: p.thumb, proof: acct?.proof || '', notify: acct?.notify || 'each', kept: p.path, now: p.now, sub: p.sub};
 }
-const nowLine = j => { const w = j.where.trim(), t = j.what.trim(); return w && t ? (['college', 'work'].includes(j.status) ? `${t} at ${w}` : `${t}, ${w}`) : t || w; };
+const nowLine = j => { const w = j.where.trim(), t = j.what.trim(); return w && t ? (['college', 'work'].includes(j.status) ? `${t} at ${w}` : j.status === 'other' ? `${w}, ${lower(t)}` : `${t}, ${w}`) : t || w; };
 /* the answers as a page, in the shape the rules accept */
 function toPage(j) {
   const y = +j.year || THIS, now = nowLine(j).slice(0, 90), clubs = CLUBS.filter(c => j.clubs.includes(c));
@@ -19,7 +21,7 @@ function toPage(j) {
   path.push({w: 'Now', where: (j.where.trim() || STATUS[j.status]).slice(0, 80), what: j.what.trim().slice(0, 90)});
   /* a page that already has years and details keeps them unless those answers changed */
   const same = j.kept && j.kept.length === path.length && j.kept.every((p, i) => p.where === path[i].where && (i === 0 || p.what === path[i].what));
-  return {first: j.first.trim().slice(0, 40), last: j.last.trim().slice(0, 40), cls: y, status: j.status, now: same && j.now ? j.now : now, sub: same && j.sub ? j.sub : STATUS[j.status], field: j.field, clubs, ask: j.tags, note: j.note.trim(), path: same ? j.kept.map((p, i) => i ? p : path[0]) : path, thumb: j.thumb, open: OPEN_TO.filter(o => j.open.includes(o)), cap: +j.cap, reply: j.reply};
+  return {first: j.first.trim().slice(0, 40), last: j.last.trim().slice(0, 40), cls: y, status: j.status, now: same && j.now ? j.now : now, sub: same && j.sub ? j.sub : j.status === 'other' ? '' : STATUS[j.status], field: j.field, clubs, ask: j.tags, note: j.note.trim(), path: same ? j.kept.map((p, i) => i ? p : path[0]) : path, thumb: j.thumb, open: OPEN_TO.filter(o => j.open.includes(o)), cap: +j.cap, reply: j.reply};
 }
 
 export function joinForm(root, o) {
@@ -27,7 +29,7 @@ export function joinForm(root, o) {
   if (!WAS.test(j.status)) j.status = 'college';
   let step = 0;
   const kinds = kindsOn(o.site), keep = j.open.filter(k => !kinds.includes(k));
-  const years = Array.from({length: 60}, (_, i) => THIS + 1 - i), sel = (list, now) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(now) ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const years = Array.from({length: 60}, (_, i) => LAST - i), sel = (list, now) => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(now) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   root.innerHTML = `<header class="j-top"><button class="icon-btn" type="button" data-j="close" aria-label="${o.editing ? 'Go back' : 'Sign out'}">${icon('close')}</button><div class="j-prog" role="progressbar" aria-label="Sign-up progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><i></i></div><span class="j-step"></span></header>
   <div class="scroll-y"><div class="j-body"><form novalidate>
     <fieldset class="jstep" data-step="0"><legend><h1>${o.editing ? 'Your page' : 'Who are you?'}</h1></legend><p class="lede">${o.editing ? (o.live ? 'A teacher checks the new version. Students see the old one until then.' : 'Fix what you need to and send it again.') : 'It takes about two minutes. Students see your name and class, never your email.'}</p>
