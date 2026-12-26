@@ -1,13 +1,12 @@
 /* What every tab looks like. Each view has a shell that's drawn once, and parts that are redrawn when something changes. */
 import {sounds, care, NOTICED} from './care.js';
-import {CLUBS, FIELD, FIELDS, OPEN, kindsOn, STATUS, TOPICS, YEAR, OTYPE, CAPS, NOTIFY, TOO} from './lists.js';
+import {CLUBS, FIELD, FIELDS, OPEN, kindsOn, TOPICS, YEAR, OTYPE, CAPS, NOTIFY, TOO} from './lists.js';
+import {find} from './find.js';
 import {esc, icon, face, kidFace, yr, chip, seg, count, and, lower, norm, ago, said, soon, clock, callTime, callWhen, dayGap, cap, longest, DAY} from './ui.js';
 
 /* ---------- finding things ---------- */
 export const alumOf = (D, id) => D.alumni.find(a => a.id === id);
 export const shared = (D, a) => D.acct?.clubs ? a.clubs.filter(c => D.acct.clubs.includes(c)) : [];
-const words = a => norm([a.first, a.last, a.now, a.sub, FIELD[a.field], STATUS[a.status], a.clubs.join(' '), a.ask.join(' '), a.note, a.path.map(p => p.where + ' ' + p.what).join(' '), 'class of ' + a.cls].join(' ')).split(' ');
-export const finds = (a, q) => norm(q).split(' ').filter(Boolean).every(t => words(a).some(w => w.startsWith(t)));
 const score = (D, a) => shared(D, a).length * 3 + (D.acct?.fields?.includes(a.field) ? 2 : 0) + (a.status === 'college' ? 1 : 0) - (a.state === 'paused' ? 6 : 0);
 export const ranked = (D, list) => [...list].sort((x, y) => score(D, y) - score(D, x) || y.cls - x.cls);
 export const chatLive = c => ['asked', 'open'].includes(c.status);
@@ -121,10 +120,13 @@ export const VIEWS = {
   student: {
     home: {
       shell: () => `<div class="home-head"><div class="wall" id="home-wall"></div><div class="hh"><div class="hh-copy"><h1 id="hi"></h1><button class="fakesearch" type="button" data-do="find">${icon('search')}<span>Who do you want to ask?</span></button><div class="hscroll" role="group" aria-label="Popular questions">${TOPICS.map(([l, q]) => `<button type="button" class="chip" data-q="${esc(q)}">${esc(l)}</button>`).join('')}</div></div><div class="hh-region" id="home-region"></div><p class="hh-cap" id="hh-cap"></p></div></div>
-        <div class="wrap">${sec('h-rail', 'Did what you do', 'They played your sports and were in your clubs.', '<button class="link" type="button" data-go="alumni">See all</button>')}${sec('h-evs', 'Coming up', 'Alumni coming back to talk.')}${sec('h-opps', 'Opportunities', 'Internships, shadow days and summer jobs posted by alumni.')}${sec('h-new', 'In college now', 'They applied a year or two ago and remember all of it.')}</div>`,
+        <div class="wrap">${sec('h-rail', '<span id="h-rail-t"></span>', '<span id="h-rail-s"></span>', '<button class="link" type="button" data-go="alumni">See all</button>')}${sec('h-evs', 'Coming up', 'Alumni coming back to talk.')}${sec('h-opps', 'Opportunities', 'Internships, shadow days and summer jobs posted by alumni.')}${sec('h-new', 'In college now', 'They applied a year or two ago and remember all of it.')}</div>`,
       parts: D => {
-        const all = D.alumni, same = ranked(D, all).slice(0, 8), n = places(D).length;
+        /* only people who really share a sport or club go under "Did what you do" */
+        const all = D.alumni, mates = all.filter(a => shared(D, a).length), alike = mates.length > 2, same = ranked(D, alike ? mates : all).slice(0, 8), n = places(D).length;
         return {hi: 'Hey ' + esc(D.acct.first), 'hh-cap': all.length ? `${count(all.length, 'Tiger')} in ${count(n, 'place')} so far` : 'The first alumni are on their way',
+          'h-rail-t': alike ? 'Did what you do' : 'Start with anyone',
+          'h-rail-s': alike ? 'They played your sports and were in your clubs.' : D.acct.clubs?.length ? 'Only a few alumni from your clubs so far, so they come first.' : `Tell us your sports and clubs, and we'll put people like you first. <button class="link" type="button" data-do="interests">Pick them</button>`,
           'h-rail': all.length ? `<div class="rail" tabindex="0" role="group" aria-label="Alumni">${same.map(a => card(D, a)).join('')}</div>` : '<p class="wait">Nobody here yet. A teacher is checking the first pages.</p>',
           'h-evs': `<div class="evs">${coming(D).slice(0, 3).map(e => eventCard(D, e)).join('')}</div>`, '#b-h-evs': coming(D).length > 0,
           'h-opps': `<div class="opps-home">${[...D.opps].sort((a, b) => b.at - a.at).slice(0, 6).map(o => oppCard(D, o)).join('')}</div>`, '#b-h-opps': D.site.calls && D.opps.length > 0,
@@ -134,7 +136,7 @@ export const VIEWS = {
     alumni: {
       shell: () => `<div class="wrap"><h1>Alumni</h1><div class="searchbar" role="search"><label class="sb">${icon('search')}<span class="sr">Search alumni</span><input id="q" type="search" placeholder="Try nursing, Northeastern, DECA" autocomplete="off" enterkeyhint="search"><button class="icon-btn" type="button" data-do="unfind" aria-label="Clear search" id="q-x" hidden>${icon('close')}</button></label></div><div class="hscroll" role="group" aria-label="Field" id="a-fields"></div><div class="res-head"><p id="a-n" aria-live="polite"></p></div><div class="results" id="a-list"></div><div id="a-none"></div></div>`,
       parts: (D, ui) => {
-        const l = ranked(D, D.alumni.filter(a => (!ui.field || a.field === ui.field) && finds(a, ui.q || '')));
+        const l = ranked(D, find(D.alumni.filter(a => !ui.field || a.field === ui.field), ui.q || ''));
         return {'a-fields': [['', 'All'], ...FIELDS].map(([v, t]) => chip('data-field', v, t, (ui.field || '') === v, false)).join(''), 'a-n': l.length ? count(l.length, 'alum', 'alumni') : '', 'a-list': l.map(a => row(D, a)).join(''), 'a-none': l.length ? '' : D.alumni.length ? none('No match yet', 'Try a broader search, or ask on the Q&A board. Someone may know someone.', '<button class="btn dark" type="button" data-do="unfind">Show everyone</button>') : none('Nobody here yet', 'A teacher is checking the first pages. New alumni show up here on their own.')};
       }
     },

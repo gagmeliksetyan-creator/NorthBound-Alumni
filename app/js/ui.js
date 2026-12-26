@@ -8,7 +8,7 @@ export const EASE = 'cubic-bezier(.2,.75,.2,1)', EASE_OUT = 'cubic-bezier(.22,1,
 export const calm = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wide = () => matchMedia('(min-width: 720px)').matches;
 export const icon = (n, c = '') => { const [a, b] = window.ICONS[n] || ['']; return `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 256 256" aria-hidden="true"><path${b ? ' class="o"' : ''} d="${a}"/>${b ? `<path class="f" d="${b}"/>` : ''}</svg>`; };
-export const norm = s => String(s ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+export {norm} from './find.js';
 /* how long the longest word is, so big type can make room for it */
 export const longest = s => Math.max(...String(s).split(/[\s-]+/).map(w => w.length));
 export const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);

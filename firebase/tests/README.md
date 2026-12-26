@@ -12,6 +12,7 @@ Then, in a second window:
     node rules.test.mjs
     node emails.test.mjs
     node care.test.mjs
+    node find.test.mjs
 
 `rules.test.mjs` tries to get around the rules the way a stranger, a student or an alum might, and checks that the things people should be able to do still work. Run it every time you change `firestore.rules`.
 
