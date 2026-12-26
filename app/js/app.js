@@ -331,7 +331,7 @@ function writeSheet({title, face: pic, intro = '', label, hint = '', value = '',
     }});
 }
 /* who to call shows up while a student is still typing */
-const calmBox = (title, text) => sheet({title, body: `<p class="lede">${esc(text)}</p>${CARE.sent}`, foot: '<span></span><button class="btn dark big" type="button" data-shut>Done</button>'});
+const calmBox = (title, text, more = CARE.sent) => sheet({title, body: `<p class="lede">${esc(text)}</p>${more}`, foot: '<span></span><button class="btn dark big" type="button" data-shut>Done</button>'});
 const heedIn = (p, t) => { const e = $('[data-care]', p); if (e && e.hidden === sounds(t)) { e.hidden = !e.hidden; if (!e.hidden) e.scrollIntoView({block: 'nearest', behavior: calm() ? 'auto' : 'smooth'}); } };
 const err = (p, m) => { const e = $('#w-err', p); e.textContent = m; e.hidden = !m; if (m) e.scrollIntoView({block: 'nearest'}); };
 const DO = {
@@ -356,7 +356,7 @@ const DO = {
   },
   report(b) {
     const {kind, ref = ''} = b.dataset;
-    writeSheet({title: 'Tell a teacher', label: 'What happened?', place: 'A sentence or two is enough.', min: 3, max: 500, send: 'Send', heed: D().role === 'student', intro: '<p class="lede">Teachers see this right away. The other person never finds out who sent it.</p>', fine: "If someone is in danger, call 911 or go to an adult you trust. Don't wait for an answer here.", go: async t => { await A.report(kind, ref, t); doneBox('A teacher has it', 'Thanks for speaking up. They can see the whole conversation, so you don\'t have to explain more here.'); }});
+    writeSheet({title: 'Tell a teacher', label: 'What happened?', place: 'A sentence or two is enough.', min: 3, max: 500, send: 'Send', heed: D().role === 'student', intro: `<p class="lede">${CARE.report.intro}</p>`, fine: "If someone is in danger, call 911 or go to an adult you trust. Don't wait for an answer here.", go: async t => { await A.report(kind, ref, t); (PRACTICE ? calmBox : doneBox)(...CARE.report.done(kind), ''); }});
     /* a report may need to quote a number or a name that isn't allowed anywhere else */
     const t = $('#w-in'), g = $('#w-go'); t.addEventListener('input', () => { g.disabled = t.value.trim().length < 3; err($('#sheet'), ''); });
   },

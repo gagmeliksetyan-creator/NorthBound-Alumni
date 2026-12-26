@@ -27,6 +27,14 @@ const box = (t, more = '') => `<div class="care"${more}>${t}</div>`;
 export const care = practice => ({
   typing: box(`${TALK}<p>${practice ? "This is a practice version, so nobody at school sees what you type here. Tell an adult you trust. Once Northbound is real, teachers get told when you send something like this." : 'If you send this, teachers get told, so someone at school can check on you.'}</p>${CALL}`, ' data-care role="status" hidden'),
   sent: box(`${TALK}<p>${practice ? 'This is a practice version, so nobody at school saw that. Tell an adult you trust.' : 'Teachers got told about this too.'}</p>${CALL}`),
+  /* a report from the You tab isn't tied to any one message, so it can't say that teachers see the conversation */
+  report: practice ? {
+    intro: 'This is a practice version, so nobody at school gets what you write here. Once Northbound is real, teachers see it right away, and the other person never finds out who sent it.',
+    done: () => ['That was practice', 'Nobody at school got this. Once Northbound is real, a teacher gets it right away. If something really happened, tell an adult you trust.']
+  } : {
+    intro: 'Teachers see this right away. The other person never finds out who sent it.',
+    done: kind => ['A teacher has it', 'Thanks for speaking up. ' + ({page: 'They know which page you mean.', other: 'If it was about one message or one person, tap Report there too, so they know which.'}[kind] || "They can see the whole conversation, so you don't have to explain more here.")]
+  },
   board: practice ? ["That one isn't for the board", 'Once Northbound is real, a teacher gets it instead, so someone at school can check on you.'] : ['A teacher has it', "It didn't go on the board. Someone at school will check on you."],
   alum: name => box(`<p><b>This sounds serious, and you're not the only one who knows.</b> Teachers got told when ${name} sent it. If you think ${name} is in danger right now, call 911. You can also tell them about 988, which they can call or text any time.</p>`)
 });

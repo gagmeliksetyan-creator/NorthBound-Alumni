@@ -34,6 +34,7 @@ const SAYS = {sent: 'Sent', seen: 'Seen', time: 'Time offered', replied: 'Replie
 /* a request, the way the student who sent it sees it */
 function myRequest(D, r) {
   const a = alumOf(D, r.to), F = esc(r.toName.split(' ')[0]), n = STEP[r.status], thanked = D.thanks.some(t => t.to === r.to);
+  const open = ['sent', 'seen', 'time'].includes(r.status), answered = r.reply || ['time', 'booked'].includes(r.status);
   return `<article class="req">
     <div class="req-head"><button type="button" class="req-who" ${a ? `data-alum="${esc(r.to)}"` : 'disabled'}>${face(a || {first: r.toName, last: r.toName.split(' ')[1]}, 'sm')}<span><b>${esc(r.toName)}</b><span class="muted">${esc(kindOf(r))}, sent ${ago(r.at)}</span></span></button><span class="st">${SAYS[r.status]}</span></div>
     ${r.topic ? `<p class="req-topic">${esc(r.topic)}</p>` : ''}<p class="req-msg">${esc(r.msg)}</p>
@@ -43,7 +44,7 @@ function myRequest(D, r) {
     ${r.reply ? `<div class="reply"><p class="reply-who">${F} replied</p><p>${esc(r.reply)}</p><div class="btns">${a ? `<button type="button" class="thx" data-do="thank" data-id="${esc(r.to)}" aria-pressed="${thanked}"${thanked ? ' disabled' : ''}>${icon('heart')}${thanked ? 'Thanked' : 'Thank ' + F}</button>` : ''}${a?.open.includes('chat') && !D.chats.some(c => c.alum === r.to && chatLive(c)) ? `<button type="button" class="thx" data-do="invite" data-id="${esc(r.to)}">${icon('chat2')}Ask to chat</button>` : ''}</div></div>` : ''}
     ${r.status === 'no' ? `<p class="wait">${F} can't take this one. Try someone else, or ask on the Q&amp;A board.</p>` : ''}
     ${r.status === 'closed' ? '<p class="wait">A teacher closed this request. Ask them if you want to know why.</p>' : ''}
-    ${['sent', 'seen', 'time'].includes(r.status) ? `<div class="btns quiet"><button type="button" class="link" data-do="takeBack" data-id="${esc(r.id)}">Take it back</button></div>` : ''}
+    ${open || answered ? `<div class="btns quiet">${open ? `<button type="button" class="link" data-do="takeBack" data-id="${esc(r.id)}">Take it back</button>` : ''}${answered ? `<button type="button" class="link low" data-do="report" data-kind="request" data-ref="${esc(r.id)}">Report</button>` : ''}</div>` : ''}
   </article>`;
 }
 /* the same request, the way the alum sees it */

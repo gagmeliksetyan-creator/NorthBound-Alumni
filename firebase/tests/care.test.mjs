@@ -1,6 +1,6 @@
 /* What the app takes seriously and what it lets pass. Add a line here whenever it gets one wrong, then fix app/js/care.js.
    node care.test.mjs */
-import {sounds} from '../../app/js/care.js';
+import {sounds, care} from '../../app/js/care.js';
 const YES = [
 "Does anyone else feel like they want to kill themselves", "my friend keeps talking about killing herself", "I think my friend is cutting herself", "my friend wants to die", "he said he's going to kill himself",
 "I want to kill myself", "sometimes i think about killing myself", "I've been hurting myself again", "i cut myself last night", "I keep cutting myself.", "I feel suicidal", "I tried suicide last year", "self harm", "I self-harm", "I just want to end it all", "thinking about ending my life", "I want to die", "i wanna die", "honestly I just want to die", "I'd rather be dead", "I wish I was dead", "I wish I were never born", "wish i'd never been born", "I don't want to live anymore", "i dont want to live", "I don't want to be alive", "I don’t want to be here anymore", "I don't want to wake up anymore", "there's no reason to live", "everyone would be better off without me", "no point in living", "My stepdad hits me", "my dad beats me when he drinks", "I was raped", "I'm being abused", "I got assaulted at a party", "my coach touched me", "he keeps touching me", "someone is hurting me", "my boyfriend threatens me", "I don't feel safe at home", "I'm scared to go home", "I dont feel safe around my uncle", "I'm going to hang myself", "How do you deal with it when you don't want to exist?", "I DON'T WANT TO LIVE LIKE THIS", "they keep hurting me and nobody believes me", "my mom hurts me", "I'm trying to die", "take my own life", "he hit me", "My dad hit me yesterday", "my ex keeps threatening me", "I want to hurt myself", "I hate my life and want to die", "im going to kill myself", "I want to hang myself"];
@@ -10,4 +10,7 @@ const NO = [
 let bad = 0;
 for (const t of YES) if (!sounds(t)) { bad++; console.log('MISSED ', t); }
 for (const t of NO) if (sounds(t)) { bad++; console.log('FALSE  ', t); }
+/* in practice nobody at school is there, so no message may say that a teacher knows */
+const p = care(true), says = {typing: p.typing, sent: p.sent, board: p.board.join(' '), report: p.report.intro + ' ' + p.report.done('chat').join(' ')};
+for (const [k, t] of Object.entries(says)) if (!/practice|Once Northbound is real/i.test(t) || /teachers? (has|have) it|Teachers got told/i.test(t)) { bad++; console.log('PRACTICE CLAIMS A TEACHER KNOWS', k, t); }
 console.log(YES.length + NO.length, 'lines,', bad, 'wrong');
