@@ -9,6 +9,8 @@ export const calm = () => document.documentElement.classList.contains('calm') ||
 export const wide = () => matchMedia('(min-width: 720px)').matches;
 export const icon = (n, c = '') => { const [a, b] = window.ICONS[n] || ['']; return `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 256 256" aria-hidden="true"><path${b ? ' class="o"' : ''} d="${a}"/>${b ? `<path class="f" d="${b}"/>` : ''}</svg>`; };
 export const norm = s => String(s ?? '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/* how long the longest word is, so big type can make room for it */
+export const longest = s => Math.max(...String(s).split(/[\s-]+/).map(w => w.length));
 export const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 export const lower = t => /^[A-Z]{2,}|^[A-Z][a-z]*[A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);
 export const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
@@ -96,7 +98,10 @@ export function sheet(o) {
       p.animate(wide() ? [{opacity: 0, transform: 'translateY(14px) scale(.97)'}, {opacity: 1, transform: 'none'}] : [{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: wide() ? 280 : 420, easing: EASE});
     }
   }
-  $('.dlg-body', p).scrollTop = 0;
+  const body = $('.dlg-body', p);
+  body.scrollTop = 0;
+  /* a long sheet with nothing to press in it: the arrow keys can still scroll it */
+  if (body.scrollHeight > body.clientHeight + 1 && !$('a[href],button,input,select,textarea', body)) body.tabIndex = 0;
   ($('[autofocus]', p) || $('#sheet-t')).focus({preventScroll: true});
   o.ready?.(p);
   return p;

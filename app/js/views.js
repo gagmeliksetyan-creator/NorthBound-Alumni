@@ -1,6 +1,6 @@
 /* What every tab looks like. Each view has a shell that's drawn once, and parts that are redrawn when something changes. */
 import {CLUBS, FIELD, FIELDS, OPEN, kindsOn, STATUS, TOPICS, YEAR, OTYPE, CAPS, NOTIFY, TOO} from './lists.js';
-import {esc, icon, face, kidFace, yr, chip, seg, count, and, lower, norm, ago, said, soon, clock, callTime, callWhen, dayGap, cap, DAY} from './ui.js';
+import {esc, icon, face, kidFace, yr, chip, seg, count, and, lower, norm, ago, said, soon, clock, callTime, callWhen, dayGap, cap, longest, DAY} from './ui.js';
 
 /* ---------- finding things ---------- */
 export const alumOf = (D, id) => D.alumni.find(a => a.id === id);
@@ -143,7 +143,7 @@ export const VIEWS = {
     },
     you: {
       shell: () => `<div class="wrap narrow"><div class="me" id="y-me"></div>${sec('y-set', 'Profile', '')}${sec('y-help', 'Help', '')}${sec('y-acct', 'Account', '')}</div>`,
-      parts: D => { const p = D.acct; return {'y-me': `${face(p, 'lg')}<div><h1>${esc(p.first)} ${esc(p.last)}</h1><p class="lede">${p.grade}th grade. Alumni see "${esc(p.first)} ${esc((p.last || '')[0] || '')}."</p></div>`,
+      parts: D => { const p = D.acct; return {'y-me': `${face(p, 'lg')}<div><h1 style="--n:${longest(p.first + ' ' + p.last)}">${esc(p.first)} ${esc(p.last)}</h1><p class="lede">${p.grade}th grade. Alumni see "${esc(p.first)} ${esc((p.last || '')[0] || '')}."</p></div>`,
         'y-set': `<div class="group">${set('interests', 'Interests', esc([...p.clubs, ...(p.fields || []).map(f => FIELD[f])].join(', ')) || 'None yet')}${p.grade === 12 ? set('graduate', 'Graduation', 'Turn this into an alum page when you leave') : ''}</div>`,
         'y-help': `<div class="group">${set('teachersSee', 'What teachers see', 'Every request, chat and question')}${set('report', 'Tell a teacher', 'If anything feels off', '', 'data-kind="other"')}</div>`,
         'y-acct': `<div class="group">${set('signOut', 'Sign out', esc(D.user.email))}${set('leave', 'Delete my account', 'Erases your profile and everything you sent')}</div>`}; }
@@ -166,7 +166,7 @@ export const VIEWS = {
     },
     you: {
       shell: () => `<div class="wrap narrow"><div class="me" id="y-me"></div><div id="y-why"></div>${sec('y-set', 'Your page', '')}${sec('y-help', 'Help', '')}${sec('y-acct', 'Account', '')}</div>`,
-      parts: D => { const p = D.page; return {'y-me': `${face(p, 'lg')}<div><h1>${esc(p.first)} ${esc(p.last)}</h1><p class="lede">${esc(p.now)}.${p.thanks ? ` ${count(p.thanks, 'thank-you').replace(' ', '&nbsp;')}.` : ''}</p></div>`, 'y-why': D.edit ? '<div class="reply"><p class="reply-who">A teacher is checking your changes</p><p>Students see your old page until then.</p><div class="btns"><button type="button" class="btn ghost" data-do="dropEdit">Undo changes</button></div></div>' : D.acct?.why ? `<div class="reply"><p class="reply-who">A teacher left a note about your page</p><p>${esc(D.acct.why)}</p></div>` : '',
+      parts: D => { const p = D.page; return {'y-me': `${face(p, 'lg')}<div><h1 style="--n:${longest(p.first + ' ' + p.last)}">${esc(p.first)} ${esc(p.last)}</h1><p class="lede">${esc(p.now)}.${p.thanks ? ` ${count(p.thanks, 'thank-you').replace(' ', '&nbsp;')}.` : ''}</p></div>`, 'y-why': D.edit ? '<div class="reply"><p class="reply-who">A teacher is checking your changes</p><p>Students see your old page until then.</p><div class="btns"><button type="button" class="btn ghost" data-do="dropEdit">Undo changes</button></div></div>' : D.acct?.why ? `<div class="reply"><p class="reply-who">A teacher left a note about your page</p><p>${esc(D.acct.why)}</p></div>` : '',
         'y-set': `<div class="group">${flip('break', 'Take a break', "Students can't send you anything new", p.state === 'paused')}${set('seeMe', 'See your page', 'The way students see it')}${set('editPage', 'Change your page', 'A teacher checks the new version')}${set('openTo', 'What you\'re open to', esc(cap(and(kindsOn(D.site).filter(o => p.open.includes(o)).map(o => OPEN[o].join.toLowerCase())))) || 'Nothing right now')}${set('openTo', 'Monthly requests', '', esc(CAPS.find(c => c[0] === p.cap)?.[1]))}${set('mailMe', 'Email me', '', esc(NOTIFY.find(n => n[0] === D.acct.notify)?.[1] || ''))}</div>`,
         'y-help': `<div class="group">${set('teachersSee', 'What teachers see', 'Every request, chat and answer')}${set('report', 'Tell a teacher', 'If anything feels off', '', 'data-kind="other"')}</div>`,
         'y-acct': `<div class="group">${set('signOut', 'Sign out', esc(D.user.email))}${set('leave', 'Delete my account', 'Takes your page down and erases it')}</div>`}; }
@@ -222,7 +222,7 @@ export function profile(D, a, still) {
   const ask = me && !away && kinds.some(o => o !== 'chat') ? `<button type="button" class="btn dark big" data-do="ask" data-id="${esc(a.id)}">Ask ${F}</button>` : '';
   const sim = me ? D.alumni.filter(x => x.id !== a.id).map(x => [x, (x.field === a.field ? 2 : 0) + x.clubs.filter(c => a.clubs.includes(c)).length]).filter(z => z[1]).sort((m, n) => n[1] - m[1] || n[0].cls - m[0].cls).slice(0, 4).map(z => z[0]) : [];
   return `<div class="pbar"><button type="button" class="icon-btn" data-back aria-label="Back">${icon('back')}</button><span class="pbar-title">${F} ${esc(a.last)}</span></div>
-  <header class="p-hero"><div class="wall" data-wall></div><div class="p-hero-in"><span data-hero>${face(a, 'hero')}</span><div class="p-id"><h1 tabindex="-1">${F} ${esc(a.last)} ${yr(a.cls)}</h1><p class="p-now">${esc(a.now)}</p><p class="p-sub">${esc(a.sub)}</p></div><div class="p-hang" data-region></div></div></header>
+  <header class="p-hero"><div class="wall" data-wall></div><div class="p-hero-in"><span data-hero>${face(a, 'hero')}</span><div class="p-id"><h1 tabindex="-1" style="--n:${longest(a.first + ' ' + a.last)}">${F} ${esc(a.last)} ${yr(a.cls)}</h1><p class="p-now">${esc(a.now)}</p><p class="p-sub">${esc(a.sub)}</p></div><div class="p-hang" data-region></div></div></header>
   <div class="wrap"><p class="p-meta"><span>${away ? 'Taking a break right now' : `Usually replies ${esc(a.reply)}`}</span>${a.thanks ? `<span>${count(a.thanks, 'thank-you')}</span>` : ''}</p>
     <div class="p-grid"><div class="p-main">
       ${a.note ? `<section><h2>In ${F}'s words</h2><p class="note">${esc(a.note)}</p></section>` : ''}

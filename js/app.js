@@ -1483,7 +1483,7 @@ function buildLanding() {
   $('#p-n').textContent = A.length;
   $('#p-y').textContent = Math.min(...yrs) + ' to ' + Math.max(...yrs);
   hang('land', $('#hero-wall'), ['Newton North', ...places()].map(name => ({name, big: name === 'Newton North' ? 1.3 : 1})), {region: $('#hero-region'), limit: w => w < 600 ? 12 : 99, tallest: 150, keys: true});
-  $('#book-grid').innerHTML = A.map(a => `<button type="button" data-face="${a.id}" aria-pressed="false">${av(a, 'fit')}<span>${esc(a.first)} ${esc(a.last)}</span></button>`).join('');
+  $('#book-grid').innerHTML = A.map(a => `<button type="button" data-face="${a.id}" aria-label="${esc(a.first)} ${esc(a.last)}" aria-pressed="false">${av(a, 'fit')}<span>${esc(a.first)} ${esc(a.last)}</span></button>`).join('');
   pickFace('maya-okafor');
   $('#book-grid').addEventListener('click', e => { const b = e.target.closest('[data-face]'); if (b) pickFace(b.dataset.face, b); });
   $('#phone').innerHTML = PHONE.map(f => f()).join('');
