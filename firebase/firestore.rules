@@ -21,6 +21,8 @@ service cloud.firestore {
     function page(id) { return get(/databases/$(db)/documents/alumni/$(id)).data; }
     function alum() { return signedIn() && active() && acct(uid()).role == 'alum' && exists(/databases/$(db)/documents/alumni/$(uid())) && page(uid()).live == true; }
     function member() { return teacher() || student() || alum(); }
+    /* someone who can still take part: an alum whose page was taken down can't, even if their account is still there */
+    function here() { return student() || alum(); }
 
     function site() {
       return exists(/databases/$(db)/documents/site/settings) ? get(/databases/$(db)/documents/site/settings).data : {'chats': true, 'checkQuestions': true, 'signups': true, 'calls': false};
@@ -189,12 +191,12 @@ service cloud.firestore {
           || (alum() && next().alum == uid() && get(/databases/$(db)/documents/requests/$(next().req)).data.from == next().student && get(/databases/$(db)/documents/requests/$(next().req)).data.to == uid()
               && next().studentName == get(/databases/$(db)/documents/requests/$(next().req)).data.fromName && next().studentGrade == get(/databases/$(db)/documents/requests/$(next().req)).data.fromGrade));
       /* the other person says yes, or no */
-      allow update: if signedIn() && active() && mine() && resource.data.status == 'asked' && resource.data.by != uid() && only(['status']) && next().status == 'open' && site().chats == true;
-      allow update: if signedIn() && active() && mine() && resource.data.status == 'asked' && only(['status', 'endedBy']) && next().status == 'no' && next().endedBy == uid();
+      allow update: if here() && mine() && resource.data.status == 'asked' && resource.data.by != uid() && only(['status']) && next().status == 'open' && site().chats == true;
+      allow update: if here() && mine() && resource.data.status == 'asked' && only(['status', 'endedBy']) && next().status == 'no' && next().endedBy == uid();
       /* either one can leave, and only the one who ended it can ask again */
       allow update: if signedIn() && mine() && resource.data.status == 'open' && only(['status', 'endedBy']) && next().status == 'left' && next().endedBy == uid();
-      allow update: if signedIn() && active() && mine() && resource.data.status in ['no', 'left'] && resource.data.endedBy == uid() && only(['status', 'by', 'at']) && next().status == 'asked' && next().by == uid() && now(next().at) && site().chats == true;
-      allow update: if signedIn() && active() && mine() && resource.data.status == 'open' && only(['last', 'lastBy', 'lastAt', 'seenS', 'seenA']) && next().lastBy == uid() && now(next().lastAt) && text(next().last, 1, 500) && clean(next().last)
+      allow update: if here() && mine() && resource.data.status in ['no', 'left'] && resource.data.endedBy == uid() && only(['status', 'by', 'at']) && next().status == 'asked' && next().by == uid() && now(next().at) && site().chats == true;
+      allow update: if here() && mine() && resource.data.status == 'open' && only(['last', 'lastBy', 'lastAt', 'seenS', 'seenA']) && next().lastBy == uid() && now(next().lastAt) && text(next().last, 1, 500) && clean(next().last)
         && (uid() == resource.data.student ? next().get('seenA', null) == resource.data.get('seenA', null) : next().get('seenS', null) == resource.data.get('seenS', null));
       allow update: if signedIn() && mine() && only([uid() == resource.data.student ? 'seenS' : 'seenA']);
       allow update: if teacher() && only(['status', 'endedBy']) && (next().status == 'stopped' || (next().status == 'open' && resource.data.status == 'stopped'));
@@ -204,7 +206,7 @@ service cloud.firestore {
       match /messages/{m} {
         function chat() { return get(/databases/$(db)/documents/chats/$(id)).data; }
         allow read: if signedIn() && (teacher() || uid() in [chat().student, chat().alum]);
-        allow create: if signedIn() && active() && uid() in [chat().student, chat().alum] && chat().status == 'open' && site().chats == true
+        allow create: if here() && uid() in [chat().student, chat().alum] && chat().status == 'open' && site().chats == true
           && next().keys().hasOnly(['by', 'text', 'at']) && next().by == uid() && now(next().at) && text(next().text, 1, 500) && clean(next().text);
         /* messages can't be changed or deleted by the people in the chat, so teachers always see what was said */
         allow update: if teacher() && only(['hidden', 'text']) && next().hidden == true && next().text == '';

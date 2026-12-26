@@ -196,6 +196,15 @@ await no('mark it read for the other person', updateDoc(doc(jordan, 'chats/jorda
 await god(db => setDoc(doc(db, 'site/settings'), {chats: false, checkQuestions: true, signups: true, calls: true}));
 await no('write while a teacher has chats turned off', say(jordan, 'jordan', 'still there?'));
 await god(db => setDoc(doc(db, 'site/settings'), {chats: true, checkQuestions: true, signups: true, calls: true}));
+/* an open chat must not outlive the page a teacher approved */
+await god(db => updateDoc(doc(db, 'alumni/maya'), {state: 'paused'}));
+await yes('alum on a break: finish a chat that is already open', say(maya, 'maya', 'Sorry, busy week. Back now.'));
+await god(db => updateDoc(doc(db, 'alumni/maya'), {state: 'no', live: false}));
+await no('alum whose page was taken down: keep writing', say(maya, 'maya', 'Are you still there?'));
+await yes('student: still leave that chat, or write a goodbye', say(jordan, 'jordan', 'Thanks for everything.'));
+await god(db => deleteDoc(doc(db, 'alumni/maya')));
+await no('alum who took their own page down: keep writing', say(maya, 'maya', 'Hello?'));
+await god(db => setDoc(doc(db, 'alumni/maya'), page('Maya', 'Okafor', {state: 'ok', live: true})));
 await yes('student: leave', updateDoc(doc(jordan, 'chats/jordan_maya'), {status: 'left', endedBy: 'jordan'}));
 await no('alum: keep writing after they left', say(maya, 'maya', 'come back'));
 await no('alum: open it again', updateDoc(doc(maya, 'chats/jordan_maya'), {status: 'open'}));
