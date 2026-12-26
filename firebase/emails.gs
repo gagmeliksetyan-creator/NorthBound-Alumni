@@ -11,7 +11,7 @@ const LINK = 'https://gagmeliksetyan-creator.github.io/NorthBound-Alumni/app/';
 function start() {
   stop();
   const now = new Date().toISOString();
-  ['requests', 'chats', 'pages'].forEach(k => PropertiesService.getScriptProperties().setProperty(k, now));
+  ['requests', 'chats', 'pages', 'flags'].forEach(k => PropertiesService.getScriptProperties().setProperty(k, now));
   ScriptApp.newTrigger('news').timeBased().everyMinutes(10).create();
   ScriptApp.newTrigger('weekly').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
   ScriptApp.newTrigger('teachers').timeBased().everyDays(1).atHour(7).create();
@@ -21,6 +21,7 @@ function stop() { ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTr
 
 /* ---------- alumni who want to hear about every request, and anyone whose page was checked ---------- */
 function news() {
+  worry();
   /* nearly out of emails for today: wait, so nobody is skipped */
   if (MailApp.getRemainingDailyQuota() < 20) return;
   const lock = LockService.getScriptLock();
@@ -45,6 +46,16 @@ function news() {
       mail(u.email, 'Your Northbound page is up', `Hi ${u.first},\n\nA teacher checked your page, and students can find you now.\n\n${LINK}\n\n${{each: "We'll email you when someone asks you something.", weekly: "We'll email you once a week if something is waiting."}[u.notify] || "You turned emails off, so check back now and then."} You can change that in the You tab.`);
     });
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- reports, and students who sound like they could get hurt: every teacher, day or night, weekends too ---------- */
+function worry() {
+  let n = 0, other = 0;
+  after('flags', 'flags', 'at', f => { if (f.done) return; if (String(f.why).indexOf('Northbound noticed this: ') === 0) n++; else other++; });
+  if (!n && !other) return;
+  const them = all('teachers');
+  if (!n) return them.forEach(t => mail(t.id, other === 1 ? 'Someone reported something on Northbound' : other + ' new reports on Northbound', `Hi,\n\nSomeone asked a teacher to look at something. It's under Reports in your Waiting tab.\n\n${LINK}`));
+  them.forEach(t => mail(t.id, 'Please check on a student today', `Hi,\n\n${n === 1 ? 'A student' : n + ' students'} wrote something on Northbound that sounds like they could get hurt. Please open Northbound now and read it. It's at the top of your Waiting tab, with the student's name.\n\n${LINK}\n\nIf you think someone is in danger right now, call 911. Tell a counselor either way. Another teacher may be on it already, so check with each other.`));
 }
 
 /* ---------- alumni who picked "Once a week" ---------- */

@@ -71,6 +71,18 @@ await put('alumni/daniel', {first: 'Daniel', state: 'ok', live: true}); await us
 quota = 5; await ask('r7', 'maya'); G.news(); ok('waits when nearly out of emails', take().length === 0);
 quota = 100; G.news(); m = take(); ok('and sends it the next day', m.length === 1 && m[0].subject === 'You have a question on Northbound');
 
+/* a student who sounds like they could get hurt: every teacher, right away, even on a weekend and even when alumni emails have to wait */
+await put('teachers/mr.chen@school.example', {name: 'Mr. Chen'});
+day = 6; quota = 10; await put('flags/w1', {by: 'jordan', byName: 'Jordan L.', kind: 'chat', ref: 'x', why: 'Northbound noticed this: I want to disappear', at: new Date(), done: false});
+await put('flags/w2', {by: 'maya', byName: 'Maya X', kind: 'chat', ref: 'x', why: 'He keeps asking for my number', at: new Date(), done: false}); G.news(); m = take();
+ok('every teacher hears about it at once', m.length === 2 && m.every(x => x.subject === 'Please check on a student today') && m.map(x => x.to).sort().join() === 'mr.chen@school.example,ms.alvarez@school.example');
+ok('without the name or the words', !/Jordan|disappear|number/.test(JSON.stringify(m)));
+console.log(m[0]?.body + '\n---');
+G.news(); ok('and only once', take().length === 0);
+await put('flags/w3', {by: 'jordan', byName: 'Jordan L.', kind: 'chat', ref: 'x', why: 'He keeps asking for my number', at: new Date(), done: false}); G.news(); m = take(); ok('an ordinary report comes right away too, in other words', m.length === 2 && m.every(x => x.subject === 'Someone reported something on Northbound') && !/Jordan|number/.test(JSON.stringify(m)));
+await put('flags/w1', {by: 'jordan', why: 'Northbound noticed this: I want to disappear', at: new Date(), done: true}); await put('flags/w2', {by: 'maya', why: 'x', at: new Date(), done: true}); await put('flags/w3', {by: 'jordan', why: 'x', at: new Date(), done: true}); G.news(); ok('not for one that is done', take().length === 0);
+day = 3; quota = 100;
+
 /* once a week */
 await ask('r8', 'daniel', new Date(), {status: 'seen'}); await ask('r9', 'daniel', new Date(), {status: 'replied'});
 G.weekly(); m = take(); ok('once a week, only what still waits', m.length === 1 && m[0].to === 'daniel@home.example' && /^2 questions/.test(m[0].subject));
@@ -79,7 +91,7 @@ G.weekly(); m = take(); ok('once a week, only what still waits', m.length === 1 
 G.teachers(); ok('no email when nothing waits', take().length === 0);
 await put('alumni/new1', {state: 'waiting'}); await put('alumni/new2', {state: 'waiting'}); await put('flags/f1', {done: false}); await put('flags/f2', {done: true}); await put('edits/maya', {first: 'Maya'}); await ask('r10', 'maya', new Date(), {status: 'time'});
 day = 6; G.teachers(); ok('not on a Saturday', take().length === 0);
-day = 1; G.teachers(); m = take(); ok('teachers get a short list', m.length === 1 && m[0].to === 'ms.alvarez@school.example' && /1 report\n2 new alumni to check\n1 changed page to check\n1 call that needs a link/.test(m[0].body));
+day = 1; G.teachers(); m = take(); ok('teachers get a short list', m.length === 2 && m.some(x => x.to === 'ms.alvarez@school.example') && /1 report\n2 new alumni to check\n1 changed page to check\n1 call that needs a link/.test(m[0].body));
 console.log(m[0]?.body + '\n---');
 G.stop(); ok('stop() stops everything', triggers.length === 0);
 console.log(`${good} good, ${bad.length} wrong`, bad);

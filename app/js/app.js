@@ -2,6 +2,7 @@
 import config from '../config.js';
 import {session} from './session.js';
 import {actions} from './actions.js';
+import {sounds, care} from './care.js';
 import {notAllowed, OPEN, kindsOn, YEAR, TIMES, QA_TOPICS, OTYPE, CAPS, NOTIFY, REPLY, FIELD} from './lists.js';
 import {$, $$, esc, icon, calm, toast, hush, sheet, shut, sure, doneBox, busy, confetti, face, kidFace, yr, chip, opt, and, lower, cap, count, ago, said, soon, when, clock, callTime, callWhen, EASE, EASE_OUT, EXIT, LOGO, DAY} from './ui.js';
 import {NAV, VIEWS, dots, profile, places, alumOf, chatLive, queue, opener, clubChips, fieldChips, pageCard, shared} from './views.js';
@@ -12,6 +13,7 @@ const params = new URLSearchParams(location.search), framed = window.parent !== 
 const TEST = /^(localhost|127\.0\.0\.1|[a-z]+\.localhost)$/.test(location.hostname) && params.get('test');
 const PRACTICE = !config.firebase && !TEST;
 const prac = PRACTICE ? await import('./practice.js') : null;
+const CARE = care(PRACTICE);
 const db = PRACTICE ? prac.open({as: params.get('as') || '', framed, room: params.get('room') || ''}) : (await import('./live.js')).open(TEST ? {apiKey: 'demo', projectId: TEST, authDomain: 'demo'} : config.firebase, TEST ? 'school.example' : config.school, TEST ? {auth: 'http://127.0.0.1:9099', host: location.hostname, port: 8180} : null);
 const S = session(db, changed, e => console.warn(e.code || e.message)), A = actions(db, () => S.D);
 const ui = {q: '', field: '', qs: 'top', rs: 'all', ps: 'student', pq: '', tab: '', edit: ''};
@@ -210,7 +212,7 @@ function paintChat(first) {
     talk.state = state;
     const foot = $('[data-foot]', p);
     foot.innerHTML = teacher ? `<div class="composer one"><button type="button" class="btn ghost" data-do="${c.status === 'stopped' ? 'allowChat' : 'stopChat'}" data-id="${esc(c.id)}"${['open', 'stopped', 'asked'].includes(c.status) ? '' : ' disabled'}>${c.status === 'stopped' ? 'Let it go on' : ['open', 'asked'].includes(c.status) ? 'Stop this chat' : 'This chat has ended'}</button></div>`
-      : open ? `<form class="composer" data-chatform><label class="sr" for="ch-in">Message ${esc(F)}</label><input id="ch-in" autocomplete="off" placeholder="Message ${esc(F)}" maxlength="500" enterkeyhint="send"><button type="submit" class="send" aria-label="Send" disabled>${icon('send')}</button><p class="ch-warn" role="alert" hidden></p></form>`
+      : open ? `<form class="composer" data-chatform>${alum ? '' : CARE.typing}<label class="sr" for="ch-in">Message ${esc(F)}</label><input id="ch-in" autocomplete="off" placeholder="Message ${esc(F)}" maxlength="500" enterkeyhint="send"><button type="submit" class="send" aria-label="Send" disabled>${icon('send')}</button><p class="ch-warn" role="alert" hidden></p></form>`
       : `<div class="composer one"><p class="wait">${c.status === 'stopped' ? 'A teacher stopped this chat. Talk to them if you have questions.' : c.status === 'open' ? 'Chats are turned off right now.' : c.endedBy === d.user.uid ? 'You left this chat.' : 'This chat has ended.'}</p></div>`;
   }
   bubbles();
@@ -220,10 +222,11 @@ function bubbles() {
   if (!c || !box || !talk.msgs) return;
   const teacher = d.role === 'teacher', mine = teacher ? c.alum : d.user.uid, near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120, firstTime = !talk.shown.size;
   let day = '';
+  const heed = D().role === 'teacher' ? null : talk.msgs.findLast(m => m.by === c.student && !m.hidden && sounds(m.text));
   const h = talk.msgs.map(m => {
     const k = new Date(m.at).toDateString(), sep = k !== day ? `<p class="ch-day">${esc(said(m.at).match(/minutes|now/) ? 'Today' : said(m.at))}</p>` : '', fresh = !firstTime && !talk.shown.has(m.id);
     day = k; talk.shown.add(m.id);
-    return sep + `<div class="bub ${m.by === mine ? 'mine' : 'theirs'}${m.hidden ? ' gone' : ''}${fresh ? ' pop' : ''}">${teacher ? `<b>${esc((m.by === c.student ? c.studentName : c.alumName).split(' ')[0])}</b>` : ''}<p>${m.hidden ? 'A teacher removed this message' : esc(m.text)}</p><time>${esc(clock(m.at))}${teacher && !m.hidden ? ` <button type="button" class="link" data-do="removeMessage" data-id="${esc(m.id)}">Remove</button>` : ''}</time></div>`;
+    return sep + `<div class="bub ${m.by === mine ? 'mine' : 'theirs'}${m.hidden ? ' gone' : ''}${fresh ? ' pop' : ''}">${teacher ? `<b>${esc((m.by === c.student ? c.studentName : c.alumName).split(' ')[0])}</b>` : ''}<p>${m.hidden ? 'A teacher removed this message' : esc(m.text)}</p><time>${esc(clock(m.at))}${teacher && !m.hidden ? ` <button type="button" class="link" data-do="removeMessage" data-id="${esc(m.id)}">Remove</button>` : ''}</time></div>${m === heed ? mine === c.alum ? CARE.alum(esc(c.studentName.split(' ')[0])) : CARE.sent : ''}`;
   }).join('');
   if (talk.html !== h) { talk.html = h; box.innerHTML = h; if (firstTime || near || talk.msgs.at(-1)?.by === mine) sc.scrollTo({top: sc.scrollHeight, behavior: firstTime || calm() ? 'auto' : 'smooth'}); }
   if (!teacher && c.lastBy && c.lastBy !== d.user.uid && document.visibilityState === 'visible' && (c.lastAt || 0) > ((c.student === d.user.uid ? c.seenS : c.seenA) || 0) && talk.readAt !== c.lastAt) { talk.readAt = c.lastAt; A.read(c).catch(() => {}); }
@@ -318,15 +321,18 @@ const byId = (list, id) => D()[list].find(x => x.id === id);
 function find(q) { ui.q = q; ui.field = ''; if (ui.tab !== 'alumni') tab('alumni'); $('#q').value = q; $('#q-x').hidden = !q; paintTab('alumni'); $('#v-alumni').scrollTop = 0; }
 const run = (btn, what, then) => busy(btn, what).then(ok => { if (ok) then?.(); return ok; });
 /* a sheet with a box to write in. The send button waits until there's enough. */
-function writeSheet({title, face: pic, intro = '', label, hint = '', value = '', min = 2, max = 600, rows = 5, place = '', send, go, after = '', fine = ''}) {
-  sheet({title, face: pic, body: `${intro}<div class="field"><label for="w-in">${esc(label)}</label><textarea id="w-in" rows="${rows}" maxlength="${max}" placeholder="${esc(place)}" autofocus>${esc(value)}</textarea><p class="hint" id="w-hint"></p><p class="err" id="w-err" role="alert" hidden></p></div>${after}${fine ? `<p class="fine">${fine}</p>` : ''}`, foot: `<button class="btn text" type="button" data-shut>Cancel</button><button class="btn dark big" type="button" id="w-go">${esc(send)}</button>`,
+function writeSheet({title, face: pic, intro = '', label, hint = '', value = '', min = 2, max = 600, rows = 5, place = '', send, go, after = '', fine = '', heed}) {
+  sheet({title, face: pic, body: `${intro}<div class="field"><label for="w-in">${esc(label)}</label><textarea id="w-in" rows="${rows}" maxlength="${max}" placeholder="${esc(place)}" autofocus>${esc(value)}</textarea><p class="hint" id="w-hint"></p><p class="err" id="w-err" role="alert" hidden></p></div>${heed ? CARE.typing : ''}${after}${fine ? `<p class="fine">${fine}</p>` : ''}`, foot: `<button class="btn text" type="button" data-shut>Cancel</button><button class="btn dark big" type="button" id="w-go">${esc(send)}</button>`,
     ready(p) {
-      const t = $('#w-in', p), b = $('#w-go', p), sync = () => { const n = t.value.trim().length, w = notAllowed(t.value); b.disabled = n < min || !!w; $('#w-hint', p).textContent = n < min ? hint : `${t.value.length} of ${max}`; err(p, w ? `${w} can't be sent here.` : ''); };
+      const t = $('#w-in', p), b = $('#w-go', p), sync = () => { const n = t.value.trim().length, w = notAllowed(t.value); b.disabled = n < min || !!w; $('#w-hint', p).textContent = n < min ? hint : `${t.value.length} of ${max}`; err(p, w ? `${w} can't be sent here.` : ''); heedIn(p, t.value); };
       t.addEventListener('input', sync); sync();
       if (value) t.setSelectionRange(value.length, value.length);
       b.addEventListener('click', () => busy(b, () => go(t.value, p), m => err(p, m)));
     }});
 }
+/* who to call shows up while a student is still typing */
+const calmBox = (title, text) => sheet({title, body: `<p class="lede">${esc(text)}</p>${CARE.sent}`, foot: '<span></span><button class="btn dark big" type="button" data-shut>Done</button>'});
+const heedIn = (p, t) => { const e = $('[data-care]', p); if (e && e.hidden === sounds(t)) { e.hidden = !e.hidden; if (!e.hidden) e.scrollIntoView({block: 'nearest', behavior: calm() ? 'auto' : 'smooth'}); } };
 const err = (p, m) => { const e = $('#w-err', p); e.textContent = m; e.hidden = !m; if (m) e.scrollIntoView({block: 'nearest'}); };
 const DO = {
   /* practice */
@@ -345,12 +351,12 @@ const DO = {
     try { await A.leave(); toast('Your account is closed.'); } catch (e) { console.warn(e); toast("That didn't go through. Try again in a moment."); }
   },
   teachersSee() {
-    const kid = D().role === 'student', l = kid ? ['Every request you send, and the reply', 'Every chat message, even after you leave a chat', 'Who asked each question on the board', 'Your name, grade and school email'] : ['Every request and what you replied', 'Every chat message, even after you leave a chat', 'Everything on your page, before students do', 'Your email address, which students never see'];
+    const kid = D().role === 'student', l = kid ? ['Every request you send, and the reply', 'Every chat message, even after you leave a chat', 'Who asked each question on the board', 'Your name, grade and school email', 'Right away, if something you send sounds like you could get hurt'] : ['Every request and what you replied', 'Every chat message, even after you leave a chat', 'Everything on your page, before students do', 'Your email address, which students never see'];
     sheet({title: 'What teachers see', body: `<ul class="cd-points">${l.map(x => `<li>${x}</li>`).join('')}</ul><p class="fine">They can't see what you search for or whose pages you open. Northbound doesn't keep that. <a href="privacy.html" target="_blank">Everything it does keep</a></p>`, foot: '<span></span><button class="btn dark big" type="button" data-shut>OK</button>'});
   },
   report(b) {
     const {kind, ref = ''} = b.dataset;
-    writeSheet({title: 'Tell a teacher', label: 'What happened?', place: 'A sentence or two is enough.', min: 3, max: 500, send: 'Send', intro: '<p class="lede">Teachers see this right away. The other person never finds out who sent it.</p>', fine: "If someone is in danger, call 911 or go to an adult you trust. Don't wait for an answer here.", go: async t => { await A.report(kind, ref, t); doneBox('A teacher has it', 'Thanks for speaking up. They can see the whole conversation, so you don\'t have to explain more here.'); }});
+    writeSheet({title: 'Tell a teacher', label: 'What happened?', place: 'A sentence or two is enough.', min: 3, max: 500, send: 'Send', heed: D().role === 'student', intro: '<p class="lede">Teachers see this right away. The other person never finds out who sent it.</p>', fine: "If someone is in danger, call 911 or go to an adult you trust. Don't wait for an answer here.", go: async t => { await A.report(kind, ref, t); doneBox('A teacher has it', 'Thanks for speaking up. They can see the whole conversation, so you don\'t have to explain more here.'); }});
     /* a report may need to quote a number or a name that isn't allowed anywhere else */
     const t = $('#w-in'), g = $('#w-go'); t.addEventListener('input', () => { g.disabled = t.value.trim().length < 3; err($('#sheet'), ''); });
   },
@@ -364,13 +370,13 @@ const DO = {
     const st = {type: kinds[0], topic: b.dataset.topic || '', free: []}, F = a.first;
     sheet({title: 'Ask ' + F, face: face(a, 'sm'), body: `<fieldset><legend>What kind of help?</legend><div class="opts">${kinds.map((o, i) => opt('ask-k', o, [OPEN[o].label, OPEN[o].desc], !i)).join('')}</div></fieldset>
       <h3>Topic</h3><div class="chips" data-topics>${a.ask.map(t => chip('data-t', t, t, t === st.topic)).join('')}</div><div data-times hidden><h3>When are you free?</h3><div class="chips">${TIMES.map(t => chip('data-w', t, t)).join('')}</div></div>
-      <div class="lab-row"><label for="w-in">Your message</label><button type="button" class="link" data-start>Use starter</button></div><textarea id="w-in" rows="5" maxlength="600" placeholder="Say who you are and what you'd like to know."></textarea><p class="hint" id="w-hint"></p><p class="err" id="w-err" role="alert" hidden></p>
+      <div class="lab-row"><label for="w-in">Your message</label><button type="button" class="link" data-start>Use starter</button></div><textarea id="w-in" rows="5" maxlength="600" placeholder="Say who you are and what you'd like to know."></textarea><p class="hint" id="w-hint"></p><p class="err" id="w-err" role="alert" hidden></p>${CARE.typing}
       <p class="fine">${esc(F)} sees "${esc(d.acct.first)} ${esc((d.acct.last || '')[0] || '')}.", your grade and your clubs. Teachers can read every request.</p>`, foot: `<span class="fine">Usually replies ${esc(a.reply)}</span><button type="button" class="btn dark big" id="w-go">Send to ${esc(F)}</button>`,
       ready(p) {
-        const t = $('#w-in', p), go = $('#w-go', p), sync = () => { const n = t.value.trim().length, w = notAllowed(t.value); go.disabled = n < 15 || !!w; $('#w-hint', p).textContent = n < 15 ? 'Write at least a sentence.' : `${n} of 600`; err(p, w ? `${w} can't be sent here.` : ''); $('[data-times]', p).hidden = st.type !== 'call'; $$('.opt', p).forEach(o => o.classList.toggle('sel', $('input', o).checked)); $$('[data-t]', p).forEach(x => x.setAttribute('aria-pressed', x.dataset.t === st.topic)); $$('[data-w]', p).forEach(x => x.setAttribute('aria-pressed', st.free.includes(x.dataset.w))); };
+        const t = $('#w-in', p), go = $('#w-go', p), sync = () => { const n = t.value.trim().length, w = notAllowed(t.value); go.disabled = n < 15 || !!w; $('#w-hint', p).textContent = n < 15 ? 'Write at least a sentence.' : `${n} of 600`; err(p, w ? `${w} can't be sent here.` : ''); heedIn(p, t.value); $('[data-times]', p).hidden = st.type !== 'call'; $$('.opt', p).forEach(o => o.classList.toggle('sel', $('input', o).checked)); $$('[data-t]', p).forEach(x => x.setAttribute('aria-pressed', x.dataset.t === st.topic)); $$('[data-w]', p).forEach(x => x.setAttribute('aria-pressed', st.free.includes(x.dataset.w))); };
         p.oninput = e => { if (e.target.name === 'ask-k') st.type = e.target.value; sync(); };
         $('.dlg-body', p).addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.t) st.topic = st.topic === x.dataset.t ? '' : x.dataset.t; if (x.dataset.w) flipIn(st.free, x.dataset.w); if ('start' in x.dataset) { t.value = opener(d.acct, a, st.topic); t.focus(); } sync(); });
-        go.addEventListener('click', () => busy(go, async () => { await A.ask(a, {...st, msg: t.value, free: st.type === 'call' ? st.free : []}); p.oninput = null; doneBox('Sent to ' + F, `${F} usually replies ${a.reply}. The answer shows up in your Inbox.`); }, m => err(p, m)));
+        go.addEventListener('click', () => busy(go, async () => { await A.ask(a, {...st, msg: t.value, free: st.type === 'call' ? st.free : []}); p.oninput = null; (sounds(t.value) ? calmBox : doneBox)('Sent to ' + F, `${F} usually replies ${a.reply}. The answer shows up in your Inbox.`); }, m => err(p, m)));
         sync();
       }});
   },
@@ -379,15 +385,15 @@ const DO = {
   invite(b, id) { const a = alumOf(D(), id); run(b, () => A.invite({alum: a}), () => toast(`Asked. The chat opens when ${a.first} says yes.`)); },
   same: (b, id) => run(b, () => A.same(byId('questions', id))),
   post() {
-    writeSheet({title: 'Ask everyone', label: 'Your question', place: 'e.g. Is it worth taking AP Physics if I want to do engineering?', hint: 'At least a few words.', min: 10, max: 280, rows: 4, send: 'Post it', intro: `<p class="lede">Alumni see "A ${YEAR[D().acct.grade]} asked", never your name. Teachers can see who asked${D().site.checkQuestions ? ', and check every question first' : ''}.</p>`,
-      after: `<div class="field"><label for="p-topic">Topic</label><select id="p-topic">${QA_TOPICS.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>`, go: async (t, p) => { await A.post(t, $('#p-topic', p).value); D().site.checkQuestions ? doneBox('Sent to a teacher', 'It goes on the board once they check it. You can see it on your Q&A tab until then.') : shut(() => toast("It's on the board.")); }});
+    writeSheet({title: 'Ask everyone', label: 'Your question', place: 'e.g. Is it worth taking AP Physics if I want to do engineering?', hint: 'At least a few words.', min: 10, max: 280, rows: 4, send: 'Post it', heed: true, intro: `<p class="lede">Alumni see "A ${YEAR[D().acct.grade]} asked", never your name. Teachers can see who asked${D().site.checkQuestions ? ', and check every question first' : ''}.</p>`,
+      after: `<div class="field"><label for="p-topic">Topic</label><select id="p-topic">${QA_TOPICS.map(t => `<option>${esc(t)}</option>`).join('')}</select></div>`, go: async (t, p) => { if (!await A.post(t, $('#p-topic', p).value)) return calmBox(...CARE.board); D().site.checkQuestions ? doneBox('Sent to a teacher', 'It goes on the board once they check it. You can see it on your Q&A tab until then.') : shut(() => toast("It's on the board.")); }});
   },
   opp(b, id) {
     const d = D(), o = byId('opps', id), a = alumOf(d, o.by), mine = o.by === d.user.uid, done = d.requests.some(r => r.opp === id && r.status !== 'canceled');
     const facts = `<div class="ofacts"><p>${icon('brief')}${esc(OTYPE[o.type])}, ${esc(o.pay.toLowerCase())}</p><p>${icon('pin')}${esc(o.org)}</p><p>${icon('clock')}${esc(o.when)}</p><p>${icon('school')}${esc(o.grades)}</p></div>`;
     if (mine) return sheet({title: o.title, body: `<p>${esc(o.desc)}</p>${facts}`, foot: `${['ok', 'waiting'].includes(o.state) ? '<button class="btn text" type="button" data-end>Take it down</button>' : '<span></span>'}<button class="btn dark big" type="button" data-shut>Done</button>`, ready: p => $('[data-end]', p)?.addEventListener('click', e => run(e.target, () => A.setOpp(o, 'closed'), () => shut()))});
     if (done || !a || a.state === 'paused') return sheet({title: o.title, body: `<p>${esc(o.desc)}</p>${facts}`, foot: `<span class="fine">${done ? 'You applied. Check your Inbox for the answer.' : `${esc(o.byName)} is taking a break right now.`}</span><button class="btn dark big" type="button" data-shut>Done</button>`});
-    writeSheet({title: o.title, label: `Why you?`, place: 'Two or three honest sentences.', hint: 'Write at least a sentence.', min: 15, max: 600, send: 'Apply', intro: `<p>${esc(o.desc)}</p>${facts}`, fine: `${esc(a.first)} gets this with your first name, grade and clubs.`, go: async t => { await A.ask(a, {opp: o, msg: t}); doneBox('Sent to ' + a.first, 'The answer shows up in your Inbox.'); }});
+    writeSheet({title: o.title, label: `Why you?`, place: 'Two or three honest sentences.', hint: 'Write at least a sentence.', min: 15, max: 600, send: 'Apply', heed: true, intro: `<p>${esc(o.desc)}</p>${facts}`, fine: `${esc(a.first)} gets this with your first name, grade and clubs.`, go: async t => { await A.ask(a, {opp: o, msg: t}); (sounds(t) ? calmBox : doneBox)('Sent to ' + a.first, 'The answer shows up in your Inbox.'); }});
     document.activeElement?.blur();
     $('#sheet .dlg-body').scrollTop = 0;
   },
@@ -518,7 +524,7 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { ui.q = t.value; $('#q-x').hidden = !t.value; paintTab('alumni'); }
   if (t.id === 'pq') { ui.pq = t.value; paintTab('people'); }
   if (t.closest?.('#su')) syncSetup();
-  if (t.id === 'ch-in') { $('#v-chat .send').disabled = !t.value.trim(); $('#v-chat .ch-warn').hidden = true; }
+  if (t.id === 'ch-in') { $('#v-chat .send').disabled = !t.value.trim(); $('#v-chat .ch-warn').hidden = true; heedIn($('#v-chat .composer'), t.value); }
 });
 document.addEventListener('change', async e => {
   const k = e.target.dataset?.flip, v = e.target.checked;
@@ -534,7 +540,7 @@ document.addEventListener('submit', async e => {
   const no = m => { w.textContent = m; w.hidden = false; if (!calm()) { i.classList.remove('shake'); i.offsetWidth; i.classList.add('shake'); } };
   const bad = notAllowed(t);
   if (bad) return no(`${bad} can't be sent here. That keeps you both safe.`);
-  i.dataset.busy = 1; i.value = ''; $('#v-chat .send').disabled = true;
+  i.dataset.busy = 1; i.value = ''; heedIn($('#v-chat .composer'), ''); $('#v-chat .send').disabled = true;
   await busy(null, () => A.say(c, t), m => { i.value = t; $('#v-chat .send').disabled = false; no(m); });
   delete i.dataset.busy;
   i.focus();

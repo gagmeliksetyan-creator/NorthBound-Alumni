@@ -2,6 +2,7 @@
    For real, firestore.rules checks each one again on Google's side. */
 import {NOW, plus, time, newId} from './ops.js';
 import {notAllowed} from './lists.js';
+import {sounds, NOTICED} from './care.js';
 
 /* an error with a message people can read */
 export class Oops extends Error { known = true; }
@@ -18,6 +19,8 @@ export function actions(db, st) {
   const me = () => st().user.uid, name = () => st().role === 'teacher' ? st().user.name || st().user.email : st().role === 'alum' ? `${st().acct.first} ${st().acct.last}` : shortName(st().acct);
   const change = (path, data) => db.commit([['change', path, data]]);
   /* a teacher's note goes on the private account. Every student can open the page itself. */
+  /* teachers hear about it first, so they know even if the message itself doesn't go through */
+  const heads = async (kind, ref, text) => { if (st().role === 'student' && sounds(text)) await db.commit([['add', 'flags/' + newId(), {by: me(), byName: name(), kind, ref, why: NOTICED + text.slice(0, 400), at: NOW, done: false}]]); };
   const checked = (id, why = '') => ['change', 'users/' + id, {why: why.trim(), checkedBy: st().user.email, checkedAt: NOW}];
   const A = {
     /* ---------- accounts ---------- */
@@ -61,6 +64,7 @@ export function actions(db, st) {
       if (msg.length < 15) throw new Oops('Write at least a sentence.');
       if ((opp || type !== 'q') && !st().site.calls) throw new Oops('Calls and visits are off right now. Send a quick question instead.');
       const {day, month} = utc(), used = requests.map(r => r.id), n = [1, 2, 3, 4, 5].find(i => !used.includes(`${id}_${day}_${i}`));
+      await heads(n ? 'request' : 'other', n ? `${id}_${day}_${n}` : '', msg);
       if (!n) throw new Oops("That's five requests today. You can send more tomorrow.");
       const rid = `${id}_${day}_${n}`, r = {from: id, fromName: shortName(acct), fromGrade: acct.grade, fromClubs: acct.clubs, to: alum.id, toName: `${alum.first} ${alum.last}`, type: opp ? 'opp' : type, topic, msg, status: 'sent', at: NOW, ...(free.length ? {free} : {}), ...(opp ? {opp: opp.id, oppTitle: opp.title} : {})};
       /* someone else may ask in the same second, so count again once if it's refused */
@@ -100,6 +104,7 @@ export function actions(db, st) {
     async say(c, text) {
       text = clean(text);
       if (!text) return;
+      await heads('chat', c.id, text);
       await db.commit([['add', `chats/${c.id}/messages/${newId()}`, {by: me(), text, at: NOW}], ['change', 'chats/' + c.id, {last: text.slice(0, 120), lastBy: me(), lastAt: NOW, [c.student === me() ? 'seenS' : 'seenA']: NOW}]]);
     },
     read: c => change('chats/' + c.id, {[c.student === me() ? 'seenS' : 'seenA']: NOW}),
@@ -112,6 +117,8 @@ export function actions(db, st) {
     async post(text, topic) {
       text = clean(text);
       if (text.length < 10) throw new Oops('Write a little more, so alumni know what you mean.');
+      /* this one is for a teacher, not for the whole school */
+      if (sounds(text)) { await heads('other', 'board', text); return ''; }
       const id = newId();
       await db.commit([['add', 'questions/' + id, {text, topic, grade: st().acct.grade, state: st().site.checkQuestions ? 'waiting' : 'ok', same: 0, answers: 0, at: NOW}], ['add', 'askers/' + id, {uid: me(), name: shortName(st().acct), at: NOW}]]);
       return id;

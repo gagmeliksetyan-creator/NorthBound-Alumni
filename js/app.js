@@ -722,7 +722,7 @@ function sendChat() {
   if (bad) { w.textContent = `${bad} are blocked in chats to keep everyone safe. Keep it here in the app.`; w.hidden = false; w.classList.remove('shake'); w.getBoundingClientRect(); if (!calm()) w.classList.add('shake'); return; }
   w.hidden = true;
   c.msgs.push({me: true, text, at: Date.now()});
-  inp.value = '';
+  inp.value = ''; heed(inp, '');
   $('#ch-send').disabled = true;
   save(); drawMsgs(c); renderChats();
   clearTimeout(replyTimers.get(c.id + 't')); clearTimeout(replyTimers.get(c.id));
@@ -1196,6 +1196,12 @@ function openAsk(id, topic) {
   syncAsk();
   openDlg($('#d-ask'));
 }
+/* the same check the app uses: who to call, when somebody types that they could get hurt */
+let heed = () => {};
+import('../app/js/care.js').then(({sounds, care}) => {
+  const c = care(true);
+  heed = (field, t) => { let e = field.parentElement.querySelector('[data-care]'); const on = sounds(t); if (on && !e) { const f = field.closest('.composer'); f ? f.insertAdjacentHTML('afterbegin', c.typing) : field.insertAdjacentHTML('afterend', c.typing); e = field.parentElement.querySelector('[data-care]'); } if (e && e.hidden === on) { e.hidden = !on; if (on) e.scrollIntoView({block: 'nearest', behavior: calm() ? 'auto' : 'smooth'}); } };
+}).catch(() => {});
 function syncAsk() {
   const box = $('#ask-panel');
   $$('.opt', box).forEach(l => l.classList.toggle('sel', !!$('input', l)?.checked));
@@ -1627,7 +1633,7 @@ function bind() {
   /* ask */
   const ap = $('#ask-panel');
   ap.addEventListener('change', e => { if (e.target.name === 'ask-type') { ask.type = e.target.value; syncAsk(); } });
-  ap.addEventListener('input', e => { if (e.target.id === 'ask-msg') { ask.msg = e.target.value; syncAsk(); } });
+  ap.addEventListener('input', e => { if (e.target.id === 'ask-msg') { ask.msg = e.target.value; syncAsk(); heed(e.target, ask.msg); } });
   ap.addEventListener('click', e => {
     const b = e.target.closest('[data-topic],[data-time],#ask-starter,#ask-send,#ask-see,#ask-mail-btn'); if (!b) return;
     if (b.hasAttribute('data-topic')) { ask.topic = ask.topic === b.dataset.topic ? '' : b.dataset.topic; syncAsk(); }
@@ -1739,7 +1745,7 @@ function bind() {
   on('#t-approve', 'change', e => { S.tset.approve = e.target.checked; save(); });
   on('#t-nudge', 'change', e => { S.tset.nudge = e.target.checked; save(); });
   on('#qa-ask', 'click', () => { $('#post-msg').value = ''; $('#post-hint').textContent = '0 of 280 characters'; $('#post-send').disabled = true; openDlg($('#d-post')); });
-  on('#post-msg', 'input', e => { $('#post-hint').textContent = `${e.target.value.length} of 280 characters`; $('#post-send').disabled = e.target.value.trim().length < 10; });
+  on('#post-msg', 'input', e => { $('#post-hint').textContent = `${e.target.value.length} of 280 characters`; $('#post-send').disabled = e.target.value.trim().length < 10; heed(e.target, e.target.value); });
   on('#post-send', 'click', () => {
     const text = $('#post-msg').value.trim(); if (text.length < 10) return;
     const anon = $('#post-anon').checked;
@@ -1787,7 +1793,7 @@ function bind() {
 
   /* v3 bindings */
   on('#v-chat', 'submit', e => { e.preventDefault(); sendChat(); });
-  on('#v-chat', 'input', e => { if (e.target.id === 'ch-input') { $('#ch-send').disabled = !e.target.value.trim(); $('#ch-warn').hidden = true; } });
+  on('#v-chat', 'input', e => { if (e.target.id === 'ch-input') { $('#ch-send').disabled = !e.target.value.trim(); $('#ch-warn').hidden = true; heed(e.target, e.target.value); } });
   on('#v-chat', 'click', e => {
     const m = e.target.closest('#ch-more,#ch-report,#ch-leave');
     const menu = $('#ch-menu');

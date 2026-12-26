@@ -684,3 +684,13 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 .toast.on{transform:none;opacity:1}
 @media(min-width:760px){.toast{bottom:28px}}
 .cf{position:fixed;z-index:350;pointer-events:none;border-radius:2px}
+
+/* who to call, when a student writes something that sounds like they could get hurt */
+.care{display:grid;gap:8px;padding:14px 16px 16px;border-radius:var(--r);background:var(--tile);line-height:1.45}
+.care[hidden]{display:none}
+.care .btns{margin-top:6px}
+.care a.btn{text-decoration:none}
+.dlg-body .care{margin:14px 0}
+.composer .care{grid-column:1/-1}
+.ch-msgs .care{margin:6px 0}
+.req .care{margin-top:14px;background:var(--page)}

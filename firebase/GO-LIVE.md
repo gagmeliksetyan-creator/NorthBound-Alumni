@@ -7,6 +7,7 @@
 Real students are under 18, so get these answers in writing before you make a single account.
 
 - **The principal** agrees to a small pilot and picks the teachers who will check things.
+- **A counselor** says who looks first when a student writes something worrying, and how fast, nights and weekends included. Northbound shows that student 988 and tells every teacher, but it can't check on anyone. A person has to.
 - **The district** says who approves student data. Massachusetts districts usually sign a data privacy agreement with whoever keeps it. Ask how that works for a student project.
 - **The school's IT office** tells you how student and staff emails end, and agrees to allow Northbound for student accounts. Google [blocks apps the school hasn't set up](https://support.google.com/a/answer/13288950) for anyone under 18, and the school is the one that handles parent permission.
 - **Someone on staff** owns the Google account all this lives in. If it's yours, it leaves when you graduate.
@@ -29,7 +30,7 @@ Real students are under 18, so get these answers in writing before you make a si
 
    These values aren't secret. The rules are what protect everything. Commit to `main`, and the page is live a minute or two later.
 
-7. **Send the emails.** Without this, alumni only find out about a question when they open Northbound.
+7. **Send the emails.** Without this, alumni only find out about a question when they open Northbound, and teachers only find out about a report or a worrying message when they do.
    - Open [script.google.com](https://script.google.com) with the account that owns the project, and make a new project.
    - Paste in `firebase/emails.gs` and put your project ID on the `PROJECT` line.
    - In the script's settings, tick "Show appsscript.json", then paste in `firebase/appsscript.json`.
@@ -68,5 +69,6 @@ Tested on Google's own test versions of sign-in and the database, running on one
 - 806 checks of the rules, most of them attempts to break in (`firebase/tests/rules.test.mjs`).
 - A student, an alum and a teacher going through every screen at the same time, starting from nothing.
 - The email script, with the real database test server and a stand-in for sending.
+- 118 sentences for the check on worrying messages (`firebase/tests/care.test.mjs`). It's a list of phrases, so it will miss some, and it will stop at some harmless ones.
 
 Not tested, because it needs real accounts: Google's sign-in window, school accounts and Chromebooks, and real emails arriving. That's what step 10 is for.

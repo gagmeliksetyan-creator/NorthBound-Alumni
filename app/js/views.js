@@ -1,4 +1,5 @@
 /* What every tab looks like. Each view has a shell that's drawn once, and parts that are redrawn when something changes. */
+import {sounds, care, NOTICED} from './care.js';
 import {CLUBS, FIELD, FIELDS, OPEN, kindsOn, STATUS, TOPICS, YEAR, OTYPE, CAPS, NOTIFY, TOO} from './lists.js';
 import {esc, icon, face, kidFace, yr, chip, seg, count, and, lower, norm, ago, said, soon, clock, callTime, callWhen, dayGap, cap, longest, DAY} from './ui.js';
 
@@ -50,7 +51,7 @@ function theirRequest(D, r) {
   const open = ['sent', 'seen'].includes(r.status), c = D.chats.find(x => x.student === r.from), F = esc(r.fromName.split(' ')[0]);
   return `<article class="req">
     <div class="req-head"><span class="req-who">${kidFace(r.fromName, 'sm')}<span><b>${esc(r.fromName)}</b><span class="muted">${cap(YEAR[r.fromGrade])}${r.fromClubs.length ? '. ' + esc(r.fromClubs.slice(0, 3).join(', ')) : ''}</span></span></span><span class="st">${open ? cap(ago(r.at).replace(/^on /, '')) : SAYS[r.status]}</span></div>
-    <p class="req-topic">${esc(kindOf(r))}${r.topic ? ', ' + esc(lower(r.topic)) : ''}</p><p class="req-msg">${esc(r.msg)}</p>
+    <p class="req-topic">${esc(kindOf(r))}${r.topic ? ', ' + esc(lower(r.topic)) : ''}</p><p class="req-msg">${esc(r.msg)}</p>${sounds(r.msg) ? care().alum(F) : ''}
     ${r.free?.length ? `<p class="req-free">Free ${esc(and(r.free.map(lower)))}</p>` : ''}
     ${r.reply ? `<div class="reply"><p class="reply-who">You replied</p><p>${esc(r.reply)}</p></div>` : ''}
     ${r.status === 'time' ? `<div class="booked"><b>${esc(callTime(r.callAt))}</b>A teacher is setting up the video link. It shows up right here.</div>` : ''}
@@ -179,9 +180,10 @@ export const VIEWS = {
         const q = queue(D), live = D.alumni.filter(a => a.live).length, sent = D.requests.filter(r => !['canceled', 'closed'].includes(r.status)), did = sent.filter(r => ['replied', 'booked', 'time'].includes(r.status)).length, n = waiting(D);
         const u = id => D.users.find(x => x.id === id), block = (title, sub, l) => l.length ? `<section class="block"><h2>${title}</h2><p class="sec-sub">${sub}</p><div class="pend">${l.join('')}</div></section>` : '';
         const card = (pic, b, line, small, btns) => `<article class="pcard">${pic}<div><b>${b}</b><span>${line}</span>${small ? `<small>${small}</small>` : ''}</div><div class="btns">${btns}</div></article>`, ok = (what, id, t = 'Approve') => `<button type="button" class="btn dark" data-do="${what}" data-id="${esc(id)}">${icon('check')}${t}</button>`, more = (what, id, t = 'Look') => `<button type="button" class="btn ghost" data-do="${what}" data-id="${esc(id)}">${t}</button>`;
-        const FLAG = {chat: 'a chat', request: 'a request', question: 'a question', answer: 'an answer', page: "an alum's page", other: 'something'};
+        const heard = f => f.why.startsWith(NOTICED), FLAG = {chat: 'a chat', request: 'a request', question: 'a question', answer: 'an answer', page: "an alum's page", other: 'something'};
         return {'w-stats': [[live, live === 1 ? 'Alum' : 'Alumni'], [n, 'Waiting', n], [sent.length, 'Requests'], [(sent.length ? Math.round(did / sent.length * 100) : 0) + '%', 'Answered']].map(([v, l, hot]) => `<div class="stat${hot ? ' hot' : ''}"><b>${v}</b><span>${l}</span></div>`).join(''),
-          'w-list': block('Reports', 'Someone asked a teacher to look.', q.flags.map(f => card(`<span class="av no" aria-hidden="true">${icon('flag')}</span>`, `${esc(f.byName)} reported ${FLAG[f.kind] || 'something'}`, esc(f.why), cap(ago(f.at)), (f.kind === 'other' ? '' : more('seeFlag', f.id)) + ok('flagDone', f.id, 'Done')))) +
+          'w-list': block('Check on a student', 'Northbound noticed words that sound serious. Nobody reported it.', q.flags.filter(heard).map(f => card(kidFace(f.byName), `Check on ${esc(f.byName)} today`, `They wrote: "${esc(f.why.slice(NOTICED.length))}"`, `${cap(ago(f.at))}${f.ref === 'board' ? ', for the Q&amp;A board. It was held back' : ''}`, (f.kind === 'other' ? '' : more('seeFlag', f.id)) + ok('flagDone', f.id, 'Done')))) +
+            block('Reports', 'Someone asked a teacher to look.', q.flags.filter(f => !heard(f)).map(f => card(`<span class="av no" aria-hidden="true">${icon('flag')}</span>`, `${esc(f.byName)} reported ${FLAG[f.kind] || 'something'}`, esc(f.why), cap(ago(f.at)), (f.kind === 'other' ? '' : more('seeFlag', f.id)) + ok('flagDone', f.id, 'Done')))) +
             block('Calls to set up', 'Make a Google Meet link and paste it in.', q.calls.map(r => card(face(alumOf(D, r.to) || {first: r.toName}), `${esc(r.fromName)} and ${esc(r.toName)}`, esc(callTime(r.callAt)), esc(r.topic), `<button type="button" class="btn dark" data-do="book" data-id="${esc(r.id)}">Add link</button>`))) +
             block('New alumni', 'Check that they really went to North.', q.pages.map(a => card(face(a), `${esc(a.first)} ${esc(a.last)} ${yr(a.cls)}`, esc(a.now), esc([u(a.id)?.email, u(a.id)?.proof && 'Remembered by ' + u(a.id).proof].filter(Boolean).join('. ')), more('checkPage', a.id) + ok('okPage', a.id)))) +
             block('Changed pages', 'Students see the old version until you say yes.', q.edits.map(e => card(face(e), `${esc(e.first)} ${esc(e.last)}`, esc(e.now), cap(ago(e.at)), more('checkEdit', e.id) + ok('okEdit', e.id)))) +
