@@ -210,7 +210,7 @@ export const VIEWS = {
     safety: {
       shell: () => `<div class="wrap narrow"><h1>Safety</h1>${sec('s-set', 'Settings', '')}${sec('s-evs', 'Events', '', `<button class="link" type="button" data-do="addEvent">Add one</button>`)}${sec('s-rec', 'Records', '')}${sec('s-acct', 'Account', '')}</div>`,
       parts: D => ({'s-set': `<div class="group">${flip('chats', 'Allow chats', 'Both sides still have to say yes. Turning this off freezes every chat.', D.site.chats)}${flip('calls', 'Allow calls and visits', 'Shadow days and opportunities too. While this is off, students and alumni can only write.', D.site.calls)}${flip('checkQuestions', 'Check questions first', 'New questions wait for you before they go on the board.', D.site.checkQuestions)}${flip('signups', 'New alumni can sign up', 'Every page still waits for you.', D.site.signups)}</div>`,
-        's-evs': D.events.length ? `<div class="group">${coming(D).map(e => set('dropEvent', esc(e.title), `${esc(soon(e.when))}, ${esc(clock(e.when))}`, 'Remove', `data-id="${esc(e.id)}"`)).join('')}</div>` : '<p class="wait">No events yet.</p>',
+        's-evs': coming(D).length ? `<div class="group">${coming(D).map(e => set('dropEvent', esc(e.title), `${esc(soon(e.when))}, ${esc(clock(e.when))}`, 'Remove', `data-id="${esc(e.id)}"`)).join('')}</div>` : '<p class="wait">Nothing coming up.</p>',
         's-rec': `<div class="group">${set('records', 'Download everything', 'Every request, reply and message, as a spreadsheet')}</div>`, 's-acct': `<div class="group">${set('signOut', 'Sign out', esc(D.user.email))}</div>`})
     }
   }
