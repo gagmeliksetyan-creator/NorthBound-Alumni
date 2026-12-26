@@ -283,6 +283,11 @@ function words(a) {
   return w;
 }
 const hit = (a, ts) => ts.every(t => words(a).some(w => w.startsWith(t)));
+/* the same search the app uses, so "nurse" finds nursing and "bc" finds Boston College. Until it has loaded, words have to start the same way. */
+let seek = (list, q) => { const ts = toks(q); return list.filter(a => hit(a, ts)); };
+import('../app/js/find.js').then(({find}) => {
+  seek = (list, q) => { const real = new Map(list.map(a => [{...a, path: a.path.map(([, where, what]) => ({where, what}))}, a])); return find([...real.keys()], q).map(x => real.get(x)); };
+}).catch(() => {});
 function hl(text, ts) {
   text = String(text ?? '');
   if (!ts.length) return esc(text);
@@ -297,9 +302,9 @@ function score(a, ts) {
 }
 function filtered() {
   const f = S.f, ts = toks(f.q);
-  const list = all().filter(a => (f.field === 'all' || a.field === f.field) && (!f.clubs.length || f.clubs.some(c => a.clubs.includes(c))) && f.open.every(o => a.open.includes(o)) && eraOk(a, f.era) && (!ts.length || hit(a, ts)));
+  const list = all().filter(a => (f.field === 'all' || a.field === f.field) && (!f.clubs.length || f.clubs.some(c => a.clubs.includes(c))) && f.open.every(o => a.open.includes(o)) && eraOk(a, f.era));
   const by = {match: (x, y) => score(y, ts) - score(x, ts) || y.cls - x.cls, recent: (x, y) => y.cls - x.cls || x.last.localeCompare(y.last), az: (x, y) => x.last.localeCompare(y.last) || x.first.localeCompare(y.first)}[f.sort] || ((x, y) => 0);
-  return list.sort(by);
+  return (ts.length ? seek(list, f.q) : list).sort(by);
 }
 const dayGap = t => Math.round((new Date(new Date(t).toDateString()) - new Date(new Date().toDateString())) / DAY);
 const wkday = t => new Date(t).toLocaleDateString('en-US', {weekday: 'long'});
